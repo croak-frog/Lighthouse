@@ -22,38 +22,11 @@ from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
-VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
-KB = VAULT / "20_知识库"
+from mynote_core import VAULT, all_material_rows
 OUT = VAULT / "_系统" / "阅读计划"
 STATE = OUT / "_state.json"
 REASONS = OUT / "_reasons.json"
 LIMIT = 10
-
-
-def parse_rows():
-    rows = []
-    for tbl in sorted(KB.glob("*/*/_素材库.md")):
-        topic = tbl.parent.name
-        cat = tbl.parent.parent.name
-        for i, line in enumerate(tbl.read_text(encoding="utf-8").splitlines(), 1):
-            if not line.startswith("|"):
-                continue
-            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
-            if cells[0] == "子主题" or set(cells[0]) <= set("-: "):
-                continue
-            if len(cells) < 9:
-                continue
-            m = re.match(r"\[(.*)\]\((.*)\)", cells[1])
-            if not m:
-                continue
-            rows.append({
-                "title": m.group(1), "url": m.group(2),
-                "topic": topic, "category": cat,
-                "date": cells[4], "desc": cells[5],
-                "stars": cells[6].count("★"), "status": cells[7],
-                "table": tbl,
-            })
-    return rows
 
 
 def prev_week(w):
@@ -88,7 +61,7 @@ def run(week=None, dry=False):
     items = state.setdefault("items", {})
     reasons = load_json(REASONS, {})
 
-    cands = [r for r in parse_rows() if r["status"] == "待阅" and r["stars"] >= 4]
+    cands = [r for r in all_material_rows() if r["status"] == "待阅" and r["stars"] >= 4]
 
     def weeks_of(u):
         return set((items.get(u) or {}).get("weeks", []))

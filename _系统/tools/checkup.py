@@ -19,7 +19,8 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import unquote
 
-VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
+from mynote_core import VAULT, parse_material_rows
+
 KB = VAULT / "20_知识库"
 OUT_DIR = KB / "_体检"
 STRUCT_NAMES = {"_MOC.md", "00_目录.md", "_素材库.md"}
@@ -164,19 +165,6 @@ def scan_old_anchors():
         if years and max(years) <= 2024 and not re.search(r"2025|2026", t):
             out.append(str(f.relative_to(VAULT)))
     return out
-
-
-def parse_material_rows(tbl: Path):
-    """返回 [dict(cells, line)];规整后 cells 长度应为 9。"""
-    rows = []
-    for i, line in enumerate(_text(tbl).splitlines(), 1):
-        if not line.startswith("|"):
-            continue
-        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
-        if cells and cells[0] in ("子主题",) or (cells and set(cells[0]) <= set("-: ")):
-            continue
-        rows.append({"line": i, "cells": cells})
-    return rows
 
 
 def scan_structure():
@@ -360,12 +348,15 @@ def render(r: dict) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--print", action="store_true", help="只打印不写文件")
+    ap.add_argument("--strict", action="store_true", help="有硬伤时 exit 1")
     a = ap.parse_args()
     r = build_report()
+    hard = (len(r["broken"]) + len(r["isolated"]) + len(r["zombies"])
+            + len(r["old"]) + len(r["issues"]))
     txt = render(r)
     if a.print:
         print(txt)
-        return 0
+        return 1 if (a.strict and hard) else 0
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     d = date.today()
     q = f"{d.year}-Q{(d.month-1)//3+1}"
@@ -375,7 +366,7 @@ def main():
     print(f"  断链 {len(r['broken'])} · 孤立 {len(r['isolated'])} · 僵尸 {len(r['zombies'])} · 过时锚点 {len(r['old'])} · 结构问题 {len(r['issues'])}")
     for x in r["issues"]:
         print("  ⚠", x)
-    return 0
+    return 1 if (a.strict and hard) else 0
 
 
 if __name__ == "__main__":
