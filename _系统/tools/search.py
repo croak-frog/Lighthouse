@@ -2,9 +2,9 @@
 """search.py —— mynote 本地语义检索(fastembed ONNX,无 GPU、无数据库服务)
 
 用法:
-    python3 tools/search.py --index              # (重)建索引
-    python3 tools/search.py "<问题>" [-k 5]      # 语义检索
-    python3 tools/search.py "<问题>" -r          # 附加 rg 关键词命中
+    .venv/bin/python _系统/tools/search.py --index              # (重)建索引
+    .venv/bin/python _系统/tools/search.py "<问题>" [-k 5]      # 语义检索
+    .venv/bin/python _系统/tools/search.py "<问题>" -r          # 附加 rg 关键词命中
 
 索引范围: 20_知识库/**/*.md + 根目录规格文档 + _原始素材/**/source.md
 存储:      VAULT/.search_index.db (sqlite, 向量=BLOB float32)
@@ -20,14 +20,15 @@ from pathlib import Path
 
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")  # 必须在 import fastembed 前设置
 
-VAULT = Path(__file__).resolve().parent.parent
+# 本文件位于 mynote/_系统/tools/,向上找含 20_知识库 的目录即 vault 根
+VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
 os.environ.setdefault("HF_HOME", str(VAULT / ".hf_cache"))  # xet 下载日志/缓存也放仓库内(否则写 ~/.cache 被拒)
 _DEPS = VAULT / ".deps"                                 # pip --target 自包含依赖目录
 if _DEPS.is_dir() and str(_DEPS) not in sys.path:
     sys.path.insert(0, str(_DEPS))
 DB = VAULT / ".search_index.db"
 MODEL = "BAAI/bge-small-zh-v1.5"
-ROOT_DOCS = ["总索引.md", "分类体系规划.md", "_工作流.md"]
+ROOT_DOCS = ["总索引.md", "分类体系规划.md", "README.md", "_系统/_工作流.md"]
 
 
 def scan_files():
@@ -121,7 +122,7 @@ def check_stale(con) -> bool:
 def search(query: str, k: int, with_rg: bool):
     from fastembed import TextEmbedding  # noqa: PLC0415
     if not DB.exists():
-        print("✗ 索引不存在,先运行: python3 tools/search.py --index", file=sys.stderr)
+        print("✗ 索引不存在,先运行: .venv/bin/python _系统/tools/search.py --index", file=sys.stderr)
         return 1
     con = sqlite3.connect(DB)
     if check_stale(con):

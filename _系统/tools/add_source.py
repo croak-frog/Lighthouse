@@ -2,9 +2,9 @@
 """add_source.py — 给 mynote 的「发现」添加信源
 
 用法:
-    .venv/bin/python tools/add_source.py <url> [--name "显示名"] [--rss]
-    .venv/bin/python tools/add_source.py --list
-    .venv/bin/python tools/add_source.py --remove "显示名"
+    .venv/bin/python _系统/tools/add_source.py <url> [--name "显示名"] [--rss]
+    .venv/bin/python _系统/tools/add_source.py --list
+    .venv/bin/python _系统/tools/add_source.py --remove "显示名"
 
 自动流程:
     1. 请求该 URL(走 politeness 同域名 30s 限速)
@@ -22,12 +22,14 @@ from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
 
-VAULT = Path(__file__).resolve().parent.parent
-if str(VAULT / "tools") not in sys.path:
-    sys.path.insert(0, str(VAULT / "tools"))
+# 本文件位于 mynote/_系统/tools/,向上找含 20_知识库 的目录即 vault 根
+VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
+_TOOLS = Path(__file__).resolve().parent
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
 from politeness import wait_for_slot  # noqa: E402
 
-CONFIG = VAULT / "_发现源.json"
+CONFIG = VAULT / "_系统" / "_发现源.json"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
 HEADERS = {"User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"}

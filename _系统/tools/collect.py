@@ -2,7 +2,7 @@
 """collect.py —— mynote 唯一采集入口(折中派架构)
 
 用法:
-    python3 tools/collect.py "<url>" [--theme "<主题名>"] [--force]
+    .venv/bin/python _系统/tools/collect.py "<url>" [--theme "<主题名>"] [--force]
 
 流程:
     1. 浏览器 UA 抓取页面(30s 超时,重试 2 次)
@@ -25,12 +25,14 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-VAULT = Path(__file__).resolve().parent.parent          # mynote/
+# 本文件位于 mynote/_系统/tools/,向上找含 20_知识库 的目录即 vault 根
+VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
 _DEPS = VAULT / ".deps"                                 # pip --target 自包含依赖目录
 if _DEPS.is_dir() and str(_DEPS) not in sys.path:
     sys.path.insert(0, str(_DEPS))
-if str(VAULT / "tools") not in sys.path:
-    sys.path.insert(0, str(VAULT / "tools"))
+_TOOLS = Path(__file__).resolve().parent
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
 from politeness import wait_for_slot  # noqa: E402  同域名 30s 限速
 RAW = VAULT / "_原始素材"
 KB = VAULT / "20_知识库"
@@ -39,7 +41,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 THEME_TABLE_HEADER = """# _素材库 · {theme}
 
-> 九列规格 · 行保留不删 · 状态由用户裁决驱动 · 规格细则见 [[../../_工作流|_工作流.md]]
+> 九列规格 · 行保留不删 · 状态由用户裁决驱动 · 规格细则见 [[../../../_系统/_工作流|_工作流.md]]
 >
 > 状态流转:`待阅` →(用户认可)→ `待入库` →(③入库后)→ `已入库` / 用户否决 → `不入库`
 

@@ -2,7 +2,7 @@
 """politeness.py — mynote 全库共享的抓取限速器(默认同域名 30s 一次)
 
 状态文件: <vault>/.rate_limit.json  {"hosts": {"example.com": <unix ts>}}
-间隔配置: _发现源.json 的 "rate_limit_seconds"(默认 30)
+间隔配置: _系统/_发现源.json 的 "rate_limit_seconds"(默认 30)
 
 用法:
     from politeness import wait_for_slot
@@ -14,9 +14,10 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-VAULT = Path(__file__).resolve().parent.parent
-STATE = VAULT / ".rate_limit.json"
-CONFIG = VAULT / "_发现源.json"
+# 本文件位于 mynote/_系统/tools/,向上找含 20_知识库 的目录即 vault 根
+VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
+STATE = VAULT / "_系统" / ".rate_limit.json"
+CONFIG = VAULT / "_系统" / "_发现源.json"
 
 
 def interval_seconds() -> int:

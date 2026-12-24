@@ -2,17 +2,17 @@
 """discover.py —— mynote「定时发现」: 多源检索 → 去重 → 候选清单(手动版)
 
 用法:
-    .venv/bin/python tools/discover.py                 # 全部源,按 _发现源.json 配置跑
-    .venv/bin/python tools/discover.py --days 7 --limit 20
-    .venv/bin/python tools/discover.py --only arxiv,hn,rss
-    .venv/bin/python tools/discover.py --no-write      # 只打印,不写报告/不记已见
+    .venv/bin/python _系统/tools/discover.py                 # 全部源,按 _系统/_发现源.json 配置跑
+    .venv/bin/python _系统/tools/discover.py --days 7 --limit 20
+    .venv/bin/python _系统/tools/discover.py --only arxiv,hn,rss
+    .venv/bin/python _系统/tools/discover.py --no-write      # 只打印,不写报告/不记已见
 
 设计:
-    - 读 _发现源.json: 中英文关键词、RSS 订阅源
+    - 读 _系统/_发现源.json: 中英文关键词、RSS 订阅源
     - 源: arXiv API / Hacker News(Algolia) / GitHub Search / HF Daily Papers(hf-mirror) /
           RSS 订阅 / Bing 网页搜索(中英查询;本机实测覆盖差,尽力而为)
-    - 跳过: _素材库.md 里已有的 URL + _发现/_seen.json 已见过的 URL
-    - 输出: 控制台摘要 + _发现/YYYY-MM-DD_HHMM_发现.md 报告; 本轮已报告 URL 记入 seen
+    - 跳过: _素材库.md 里已有的 URL + _系统/_发现/_seen.json 已见过的 URL
+    - 输出: 控制台摘要 + _系统/_发现/YYYY-MM-DD_HHMM_发现.md 报告; 本轮已报告 URL 记入 seen
     - 只产候选,不改知识树、不入素材表。看中的链接用 `采集:<url>` 或 collect.py 走正常流程
 """
 import argparse
@@ -32,13 +32,15 @@ try:
 except ImportError:  # pragma: no cover
     feedparser = None
 
-VAULT = Path(__file__).resolve().parent.parent
-if str(VAULT / "tools") not in sys.path:
-    sys.path.insert(0, str(VAULT / "tools"))
+# 本文件位于 mynote/_系统/tools/,向上找含 20_知识库 的目录即 vault 根
+VAULT = next(p for p in Path(__file__).resolve().parents if (p / "20_知识库").is_dir())
+_TOOLS = Path(__file__).resolve().parent
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
 from politeness import wait_for_slot  # noqa: E402  同域名 30s 限速
 
-DISC = VAULT / "_发现"
-CONFIG = VAULT / "_发现源.json"
+DISC = VAULT / "_系统" / "_发现"
+CONFIG = VAULT / "_系统" / "_发现源.json"
 SEEN_FILE = DISC / "_seen.json"
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
