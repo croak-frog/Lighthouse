@@ -21,6 +21,7 @@ from pathlib import Path
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")  # 必须在 import fastembed 前设置
 
 VAULT = Path(__file__).resolve().parent.parent
+os.environ.setdefault("HF_HOME", str(VAULT / ".hf_cache"))  # xet 下载日志/缓存也放仓库内(否则写 ~/.cache 被拒)
 _DEPS = VAULT / ".deps"                                 # pip --target 自包含依赖目录
 if _DEPS.is_dir() and str(_DEPS) not in sys.path:
     sys.path.insert(0, str(_DEPS))

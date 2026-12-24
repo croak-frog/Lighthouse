@@ -2,6 +2,7 @@
 .venv/
 .deps/
 .hf_cache/
+.search_index.db
 __pycache__/
 *.pyc
 
