@@ -8,7 +8,7 @@
     1. 浏览器 UA 抓取页面(30s 超时,重试 2 次)
     2. trafilatura 本地正文抽取;不可用或抽取失败时回退到正则兜底
        (微信公众号按 js_content / og:title / js_name 专门处理)
-    3. 原文 + 元数据落盘 _原始素材/<YYYYMMDD>_<来源>_<短标题>/
+    3. 原文 + 元数据落盘 _原始素材/<YYYYMMDD>_<短标题>_<来源>/
     4. 全库查重(扫所有 _素材库.md 的同 URL)
     5. 打印九列表行(状态=待阅)与后续动作提示
 
@@ -206,7 +206,7 @@ def main() -> int:
 
     source = clean_cell(_meta(page, r'<meta property="og:site_name" content="(.*?)"')) or "待补"
 
-    # 目录名: YYYYMMDD_来源_短标题 (同 URL 复用旧目录;重名加 -2/-3)
+    # 目录名: YYYYMMDD_短标题_来源 (同 URL 复用旧目录;重名加 -2/-3)
     existing = None
     for m in RAW.glob("*/meta.json"):
         try:
@@ -218,7 +218,7 @@ def main() -> int:
     if existing is not None:
         out_dir = existing
     else:
-        base = RAW / f"{datetime.now():%Y%m%d}_{_slugify(source, 12)}_{_slugify(info['title'], 30)}"
+        base = RAW / f"{datetime.now():%Y%m%d}_{_slugify(info['title'], 30)}_{_slugify(source, 12)}"
         out_dir = base
         n = 2
         while out_dir.exists():
