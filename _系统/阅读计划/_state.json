@@ -1,0 +1,33 @@
+{
+ "items": {
+  "https://www.infoq.cn/article/xzOlUs0Gl76uEBkW27d3": {
+   "weeks": [
+    "2026-W52"
+   ],
+   "title": "测了5套Skills、调了十几次提示词：ToB售前的专业，怎样被AI放大｜企业AI应用场景案例",
+   "topic": "Agent实践"
+  },
+  "https://github.com/AnelMusic/harness-engineering-0-1": {
+   "weeks": [
+    "2026-W52"
+   ],
+   "title": "GitHub - AnelMusic/harness-engineering-0-1",
+   "topic": "Harness工程"
+  },
+  "https://mp.weixin.qq.com/s/6mrIAHclnLMMIlRmR-WZ-A": {
+   "weeks": [
+    "2026-W52"
+   ],
+   "title": "Agent 一面 P8 随口问：你的 Prompt 是 怎么优化的？我答“让 AI 优化”，面试官沉默了。我反问：你们还手撕优化啊？",
+   "topic": "Prompt工程"
+  },
+  "https://arxiv.org/abs/2612.39037v1": {
+   "weeks": [
+    "2026-W52"
+   ],
+   "title": "Selection, Not Compression: Adaptive Context Management for Embodied Agents in Long-Horizon Manipulation",
+   "topic": "Agent实践"
+  }
+ },
+ "last_run": "2026-12-24"
+}
