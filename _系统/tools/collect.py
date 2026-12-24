@@ -8,14 +8,13 @@
     1. 浏览器 UA 抓取页面(30s 超时,重试 2 次)
     2. trafilatura 本地正文抽取;不可用或抽取失败时回退到正则兜底
        (微信公众号按 js_content / og:title / js_name 专门处理)
-    3. 原文 + 元数据落盘 _原始素材/<日期>-<slug>/
+    3. 原文 + 元数据落盘 _原始素材/<YYYYMMDD>_<来源>_<短标题>/
     4. 全库查重(扫所有 _素材库.md 的同 URL)
     5. 打印九列表行(状态=待阅)与后续动作提示
 
 退出码: 0 成功 | 2 抓取失败 | 3 重复 URL(用 --force 强采)
 """
 import argparse
-import hashlib
 import html as htmllib
 import json
 import re
@@ -153,6 +152,11 @@ def clean_cell(s: str) -> str:
     return re.sub(r"\s*\n\s*", " ", s.replace("|", "\\|")).strip()
 
 
+def _slugify(text: str, limit: int = 30) -> str:
+    s = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "-", text or "").strip("-")
+    return s[:limit].strip("-") or "untitled"
+
+
 def dedup_check(url: str) -> str | None:
     for tbl in KB.glob("*/**/_素材库.md"):
         if url in tbl.read_text(encoding="utf-8"):
@@ -200,9 +204,26 @@ def main() -> int:
     coverage = "完整" if text_len >= 800 else ("较全" if text_len >= 300 else "仅索引层(正文未抓回)")
     log(f"→ 抽取完成: {info['extractor']},正文 {text_len} 字,覆盖度={coverage}")
 
-    slug_src = re.sub(r"[^A-Za-z0-9\u4e00-\u9fff]+", "-", info["title"])[:24].strip("-") or "untitled"
-    slug = f"{slug_src}-{hashlib.sha1(args.url.encode()).hexdigest()[:6]}"
-    out_dir = RAW / f"{datetime.now():%Y%m%d}-{slug}"
+    source = clean_cell(_meta(page, r'<meta property="og:site_name" content="(.*?)"')) or "待补"
+
+    # 目录名: YYYYMMDD_来源_短标题 (同 URL 复用旧目录;重名加 -2/-3)
+    existing = None
+    for m in RAW.glob("*/meta.json"):
+        try:
+            if json.loads(m.read_text(encoding="utf-8")).get("url") == args.url:
+                existing = m.parent
+                break
+        except Exception:  # noqa: BLE001
+            pass
+    if existing is not None:
+        out_dir = existing
+    else:
+        base = RAW / f"{datetime.now():%Y%m%d}_{_slugify(source, 12)}_{_slugify(info['title'], 30)}"
+        out_dir = base
+        n = 2
+        while out_dir.exists():
+            out_dir = Path(str(base) + f"-{n}")
+            n += 1
     out_dir.mkdir(parents=True, exist_ok=True)
 
     front = (f"---\ntitle: {info['title']}\nurl: {args.url}\n"
@@ -220,7 +241,7 @@ def main() -> int:
     today = f"{datetime.now():%Y-%m-%d}"
     desc = clean_cell(info["text"][:60]) or "(待补描述)"
     row = (f"| {clean_cell(args.theme or '')} | [{clean_cell(info['title'])}]({args.url}) | "
-           f"{clean_cell(_meta(page, r'<meta property=\"og:site_name\" content=\"(.*?)\"')) or '待补'} | "
+           f"{source} | "
            f"{clean_cell(info['author']) or '待补'} | {info['date'] or '未知'} | {desc}… | "
            f"★★★(待评) | 待阅 | 采集{today}·{info['extractor'].split()[0]}·{coverage} |")
     ensure_theme(args.theme)
