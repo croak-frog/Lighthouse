@@ -89,6 +89,17 @@ def _meta(html: str, pattern: str) -> str:
     return htmllib.unescape(m.group(1)).strip() if m else ""
 
 
+def _wechat_create_date(html: str) -> str:
+    """微信公众号的发布时间:页面里的 create_time 是 Unix 时间戳。"""
+    m = re.search(r'var create_time\s*=\s*"(\d+)"', html)
+    if m:
+        try:
+            return datetime.fromtimestamp(int(m.group(1))).strftime("%Y-%m-%d")
+        except (ValueError, OSError):
+            pass
+    return ""
+
+
 def extract(html: str, url: str) -> dict:
     """返回 dict(title, author, date, text, extractor)。"""
     # —— trafilatura 优先 ——
@@ -97,12 +108,15 @@ def extract(html: str, url: str) -> dict:
         extracted = trafilatura.bare_extraction(
             html, url=url, include_comments=False, include_tables=True,
             favor_recall=True, with_metadata=True)
+        if extracted is not None and not isinstance(extracted, dict):
+            # trafilatura >= 2.4 returns a Document object; older versions returned a dict
+            extracted = extracted.as_dict()
         if extracted and (extracted.get("text") or "").strip():
             text = extracted["text"].strip()
             return {
                 "title": (extracted.get("title") or "").strip() or _meta(html, r"<title[^>]*>(.*?)</title>"),
                 "author": (extracted.get("author") or "").strip(),
-                "date": (str(extracted.get("date") or "")).strip()[:10],
+                "date": _wechat_create_date(html) or (str(extracted.get("date") or "")).strip()[:10],
                 "text": text,
                 "extractor": f"trafilatura {trafilatura.__version__}",
             }
@@ -123,8 +137,8 @@ def extract(html: str, url: str) -> dict:
         or _meta(html, r"<title[^>]*>(.*?)</title>")
     author = _meta(html, r'<meta property="og:article:author" content="(.*?)"') \
         or _strip_tags(_meta(html, r'<span[^>]*class="[^"]*rich_media_meta_nickname[^"]*"[^>]*>(.*?)</span>'))
-    date = _meta(html, r'<meta property="article:published_time" content="(.*?)"')[:10] \
-        or _meta(html, r'var create_time = "(\d{4}-\d{2}-\d{2})')
+    date = _wechat_create_date(html) \
+        or _meta(html, r'<meta property="article:published_time" content="(.*?)"')[:10]
     return {"title": title, "author": author, "date": date, "text": text,
             "extractor": "regex-fallback"}
 
