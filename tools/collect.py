@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""collect.py —— mynote 唯一采集入口(折中派架构)
+
+用法:
+    python3 tools/collect.py "<url>" [--theme "<主题名>"] [--force]
+
+流程:
+    1. 浏览器 UA 抓取页面(30s 超时,重试 2 次)
+    2. trafilatura 本地正文抽取;不可用或抽取失败时回退到正则兜底
+       (微信公众号按 js_content / og:title / js_name 专门处理)
+    3. 原文 + 元数据落盘 _原始素材/<日期>-<slug>/
+    4. 全库查重(扫所有 _素材库.md 的同 URL)
+    5. 打印九列表行(状态=待阅)与后续动作提示
+
+退出码: 0 成功 | 2 抓取失败 | 3 重复 URL(用 --force 强采)
+"""
+import argparse
+import hashlib
+import html as htmllib
+import json
+import re
+import sys
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+VAULT = Path(__file__).resolve().parent.parent          # mynote/
+_DEPS = VAULT / ".deps"                                 # pip --target 自包含依赖目录
+if _DEPS.is_dir() and str(_DEPS) not in sys.path:
+    sys.path.insert(0, str(_DEPS))
+RAW = VAULT / "_原始素材"
+KB = VAULT / "20_知识库"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+
+THEME_TABLE_HEADER = """# _素材库 · {theme}
+
+> 九列规格 · 行保留不删 · 状态由用户裁决驱动 · 规格细则见 [[../../_工作流|_工作流.md]]
+>
+> 状态流转:`待阅` →(用户认可)→ `待入库` →(③入库后)→ `已入库` / 用户否决 → `不入库`
+
+| 子主题 | 文章名(链接) | 来源 | 作者 | 发布时间 | 描述 | 推荐指数 | 状态 | 备注 |
+|---|---|---|---|---|---|---|---|---|
+"""
+
+
+def log(msg: str) -> None:
+    print(msg, file=sys.stderr)
+
+
+def fetch(url: str, tries: int = 3) -> str:
+    last_err = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": UA,
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            })
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read()
+                for enc in ("utf-8", "gb18030"):
+                    try:
+                        return raw.decode(enc)
+                    except UnicodeDecodeError:
+                        continue
+                return raw.decode("utf-8", errors="ignore")
+        except Exception as e:                      # noqa: BLE001
+            last_err = e
+            if i < tries - 1:
+                time.sleep(2 * (i + 1))
+    raise RuntimeError(f"抓取失败({last_err})") from last_err
+
+
+def _strip_tags(fragment: str) -> str:
+    frag = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", fragment, flags=re.S | re.I)
+    frag = re.sub(r"<(p|section|div|h[1-6]|li|br|tr)[^>]*>", "\n", frag, flags=re.I)
+    frag = re.sub(r"</(p|section|div|h[1-6]|li|tr)>", "\n", frag, flags=re.I)
+    frag = re.sub(r"<td[^>]*>", " | ", frag, flags=re.I)
+    frag = re.sub(r"<[^>]+>", "", frag)
+    frag = htmllib.unescape(frag)
+    lines = [l.strip() for l in frag.split("\n")]
+    return "\n".join(l for l in lines if l)
+
+
+def _meta(html: str, pattern: str) -> str:
+    m = re.search(pattern, html, re.S | re.I)
+    return htmllib.unescape(m.group(1)).strip() if m else ""
+
+
+def extract(html: str, url: str) -> dict:
+    """返回 dict(title, author, date, text, extractor)。"""
+    # —— trafilatura 优先 ——
+    try:
+        import trafilatura  # noqa: PLC0415
+        extracted = trafilatura.bare_extraction(
+            html, url=url, include_comments=False, include_tables=True,
+            favor_recall=True, with_metadata=True)
+        if extracted and (extracted.get("text") or "").strip():
+            text = extracted["text"].strip()
+            return {
+                "title": (extracted.get("title") or "").strip() or _meta(html, r"<title[^>]*>(.*?)</title>"),
+                "author": (extracted.get("author") or "").strip(),
+                "date": (str(extracted.get("date") or "")).strip()[:10],
+                "text": text,
+                "extractor": f"trafilatura {trafilatura.__version__}",
+            }
+    except ImportError:
+        pass
+    except Exception as e:                          # noqa: BLE001
+        log(f"⚠ trafilatura 抽取异常,回退正则: {e}")
+
+    # —— 兜底:微信公众号专门处理 → 通用标签剥离 ——
+    text = _meta(html, r'<div[^>]*id="js_content"[^>]*>(.*)?<div class="rich_media_tool') \
+        or _meta(html, r"<article[^>]*>(.*?)</article>") or ""
+    if not text:
+        body = re.search(r"<body[^>]*>(.*)</body>", html, re.S | re.I)
+        text = body.group(1) if body else html
+    text = _strip_tags(text)
+    title = _meta(html, r'<meta property="og:title" content="(.*?)"') \
+        or _meta(html, r"<h1[^>]*>(.*?)</h1>") \
+        or _meta(html, r"<title[^>]*>(.*?)</title>")
+    author = _meta(html, r'<meta property="og:article:author" content="(.*?)"') \
+        or _strip_tags(_meta(html, r'<span[^>]*class="[^"]*rich_media_meta_nickname[^"]*"[^>]*>(.*?)</span>'))
+    date = _meta(html, r'<meta property="article:published_time" content="(.*?)"')[:10] \
+        or _meta(html, r'var create_time = "(\d{4}-\d{2}-\d{2})')
+    return {"title": title, "author": author, "date": date, "text": text,
+            "extractor": "regex-fallback"}
+
+
+def clean_cell(s: str) -> str:
+    return re.sub(r"\s*\n\s*", " ", s.replace("|", "\\|")).strip()
+
+
+def dedup_check(url: str) -> str | None:
+    for tbl in KB.glob("*/**/_素材库.md"):
+        if url in tbl.read_text(encoding="utf-8"):
+            return str(tbl)
+    return None
+
+
+def ensure_theme(theme: str | None) -> Path | None:
+    if not theme:
+        return None
+    for d in KB.iterdir():
+        if d.is_dir() and (d / theme).is_dir():
+            return d / theme
+    if (KB / theme).is_dir():
+        return KB / theme
+    log(f"⚠ 主题「{theme}」不存在,已创建目录与素材表(记得在 00_目录.md 登记)")
+    d = KB / theme
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "_素材库.md").write_text(THEME_TABLE_HEADER.format(theme=theme), encoding="utf-8")
+    return d
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("url")
+    ap.add_argument("--theme", help="素材归属主题(即 20_知识库/<大类>/<主题> 的主题目录名)")
+    ap.add_argument("--force", action="store_true", help="跳过查重")
+    args = ap.parse_args()
+
+    dup = dedup_check(args.url)
+    if dup and not args.force:
+        log(f"✗ 该 URL 已存在于: {dup}\n  确认要重采请加 --force")
+        return 3
+
+    log("→ 抓取页面…")
+    try:
+        page = fetch(args.url)
+    except RuntimeError as e:
+        log(f"✗ {e}\n  建议:换源 / 稍后再试 / 以『仅索引层』入表并在备注标注")
+        return 2
+    log(f"  抓回 {len(page) // 1024} KB")
+
+    info = extract(page, args.url)
+    text_len = len(info["text"])
+    coverage = "完整" if text_len >= 800 else ("较全" if text_len >= 300 else "仅索引层(正文未抓回)")
+    log(f"→ 抽取完成: {info['extractor']},正文 {text_len} 字,覆盖度={coverage}")
+
+    slug_src = re.sub(r"[^A-Za-z0-9\u4e00-\u9fff]+", "-", info["title"])[:24].strip("-") or "untitled"
+    slug = f"{slug_src}-{hashlib.sha1(args.url.encode()).hexdigest()[:6]}"
+    out_dir = RAW / f"{datetime.now():%Y%m%d}-{slug}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    front = (f"---\ntitle: {info['title']}\nurl: {args.url}\n"
+             f"author: {info['author'] or '未知'}\ndate_published: {info['date'] or '未知'}\n"
+             f"fetched_at: {datetime.now():%Y-%m-%d %H:%M}\nextractor: {info['extractor']}\n"
+             f"coverage: {coverage}\n---\n\n# {info['title']}\n\n{info['text']}\n")
+    (out_dir / "source.md").write_text(front, encoding="utf-8")
+    (out_dir / "meta.json").write_text(json.dumps(
+        {"url": args.url, **{k: info[k] for k in ("title", "author", "date", "extractor")},
+         "coverage": coverage, "chars": text_len,
+         "fetched_at": datetime.now().isoformat(timespec="seconds")},
+        ensure_ascii=False, indent=2), encoding="utf-8")
+    log(f"→ 已落盘: {out_dir}/source.md")
+
+    today = f"{datetime.now():%Y-%m-%d}"
+    desc = clean_cell(info["text"][:60]) or "(待补描述)"
+    row = (f"| {clean_cell(args.theme or '')} | [{clean_cell(info['title'])}]({args.url}) | "
+           f"{clean_cell(_meta(page, r'<meta property=\"og:site_name\" content=\"(.*?)\"')) or '待补'} | "
+           f"{clean_cell(info['author']) or '待补'} | {info['date'] or '未知'} | {desc}… | "
+           f"★★★(待评) | 待阅 | 采集{today}·{info['extractor'].split()[0]}·{coverage} |")
+    ensure_theme(args.theme)
+
+    print("\n=== 九列表行(粘贴到对应主题 _素材库.md)===")
+    print(row)
+    print("\n=== 后续(agent 执行)===")
+    print("1. 复核描述与推荐指数(调星必附理由,写进备注)")
+    print(f"2. 粘贴到: 20_知识库/<大类>/{args.theme or '?'}/_素材库.md,并在 00_目录.md 更新条数")
+    print("3. commit: 采集: " + clean_cell(info["title"])[:40])
+    print("4. 用户裁决后再执行: 更新知识库:" + (args.theme or "?"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
