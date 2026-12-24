@@ -29,6 +29,9 @@ VAULT = Path(__file__).resolve().parent.parent          # mynote/
 _DEPS = VAULT / ".deps"                                 # pip --target 自包含依赖目录
 if _DEPS.is_dir() and str(_DEPS) not in sys.path:
     sys.path.insert(0, str(_DEPS))
+if str(VAULT / "tools") not in sys.path:
+    sys.path.insert(0, str(VAULT / "tools"))
+from politeness import wait_for_slot  # noqa: E402  同域名 30s 限速
 RAW = VAULT / "_原始素材"
 KB = VAULT / "20_知识库"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -53,6 +56,7 @@ def fetch(url: str, tries: int = 3) -> str:
     last_err = None
     for i in range(tries):
         try:
+            wait_for_slot(url)
             req = urllib.request.Request(url, headers={
                 "User-Agent": UA,
                 "Accept": "text/html,application/xhtml+xml",

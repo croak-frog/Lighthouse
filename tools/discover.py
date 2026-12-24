@@ -33,6 +33,10 @@ except ImportError:  # pragma: no cover
     feedparser = None
 
 VAULT = Path(__file__).resolve().parent.parent
+if str(VAULT / "tools") not in sys.path:
+    sys.path.insert(0, str(VAULT / "tools"))
+from politeness import wait_for_slot  # noqa: E402  同域名 30s 限速
+
 DISC = VAULT / "_发现"
 CONFIG = VAULT / "_发现源.json"
 SEEN_FILE = DISC / "_seen.json"
@@ -85,6 +89,7 @@ def http_get(url, params=None, timeout=30, tries=3, headers=None):
     last = None
     for i in range(tries):
         try:
+            wait_for_slot(url)                 # 同域名 30s 一次,防封 IP
             r = requests.get(url, params=params, headers=h, timeout=timeout)
             r.raise_for_status()
             return r

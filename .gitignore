@@ -8,3 +8,6 @@ __pycache__/
 
 # 系统杂项
 .DS_Store
+
+# 限速状态(运行态)
+.rate_limit.json

@@ -1,6 +1,7 @@
 {
   "lookback_days": 14,
   "limit": 30,
+  "rate_limit_seconds": 30,
   "queries": {
     "en": ["LLM agent", "agent harness", "harness engineering", "context engineering", "coding agent", "Claude Code", "Codex CLI"],
     "zh": ["大模型 Agent", "智能体 harness", "上下文工程"]
@@ -15,6 +16,11 @@
     {"name": "GitHub Blog", "url": "https://github.blog/feed/"},
     {"name": "量子位", "url": "https://www.qbitai.com/feed"},
     {"name": "InfoQ 中文", "url": "https://www.infoq.cn/feed"},
-    {"name": "Lobsters", "url": "https://lobste.rs/rss"}
+    {"name": "Lobsters", "url": "https://lobste.rs/rss"},
+    {"name": "新智元", "url": "https://www.aiera.com.cn/feed"},
+    {"name": "雷锋网", "url": "https://www.leiphone.com/feed"},
+    {"name": "钛媒体", "url": "https://www.tmtpost.com/feed"},
+    {"name": "博客园", "url": "https://feed.cnblogs.com/blog/sitehome/rss"},
+    {"name": "RadarAI", "url": "https://radarai.top/feed.xml"}
   ]
 }
