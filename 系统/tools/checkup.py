@@ -92,7 +92,7 @@ def scan_links():
         t = _masked(f)
         for i, line in enumerate(t.split("\n"), 1):
             for m in re.finditer(r"\[\[([^\]\n]+)\]\]", line):
-                inner = m.group(1)
+                inner = m.group(1).replace("\\|", "|")   # 表格里逃逸的 \| 是链接分隔符
                 target = inner.split("|", 1)[0].split("#", 1)[0].strip()
                 if not target:
                     continue
