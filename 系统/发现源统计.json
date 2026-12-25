@@ -1,0 +1,123 @@
+{
+ "updated": "2026-12-25T11:08:21",
+ "runs": 1,
+ "last_source_counts": {
+  "OpenAI News": 10,
+  "GitHub Blog": 2,
+  "量子位": 6,
+  "InfoQ 中文": 3,
+  "Lobsters": 1,
+  "新智元": 9,
+  "钛媒体": 2,
+  "博客园": 4,
+  "RadarAI": 10
+ },
+ "sources": {
+  "OpenAI News": {
+   "runs": 1,
+   "total": 10,
+   "last": 10,
+   "last_date": "2026-12-25"
+  },
+  "GitHub Blog": {
+   "runs": 1,
+   "total": 2,
+   "last": 2,
+   "last_date": "2026-12-25"
+  },
+  "量子位": {
+   "runs": 1,
+   "total": 6,
+   "last": 6,
+   "last_date": "2026-12-25"
+  },
+  "InfoQ 中文": {
+   "runs": 1,
+   "total": 3,
+   "last": 3,
+   "last_date": "2026-12-25"
+  },
+  "Lobsters": {
+   "runs": 1,
+   "total": 1,
+   "last": 1,
+   "last_date": "2026-12-25"
+  },
+  "新智元": {
+   "runs": 1,
+   "total": 9,
+   "last": 9,
+   "last_date": "2026-12-25"
+  },
+  "钛媒体": {
+   "runs": 1,
+   "total": 2,
+   "last": 2,
+   "last_date": "2026-12-25"
+  },
+  "博客园": {
+   "runs": 1,
+   "total": 4,
+   "last": 4,
+   "last_date": "2026-12-25"
+  },
+  "RadarAI": {
+   "runs": 1,
+   "total": 10,
+   "last": 10,
+   "last_date": "2026-12-25"
+  }
+ },
+ "hosts": {
+  "openai.com": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "github.blog": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "www.qbitai.com": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "www.infoq.cn": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "lobste.rs": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "www.aiera.com.cn": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "www.leiphone.com": {
+   "ok": 0,
+   "fail": 1,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "www.tmtpost.com": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "feed.cnblogs.com": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  },
+  "radarai.top": {
+   "ok": 1,
+   "fail": 0,
+   "last_run": "2026-12-25T11:08:21"
+  }
+ }
+}

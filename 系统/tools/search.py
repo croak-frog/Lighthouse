@@ -2,7 +2,8 @@
 """search.py —— mynote 本地语义检索(fastembed ONNX,无 GPU、无数据库服务)
 
 用法:
-    .venv/bin/python 系统/tools/search.py --index              # (重)建索引
+    .venv/bin/python 系统/tools/search.py --index              # 增量建索引(按 hash 复用向量)
+    .venv/bin/python 系统/tools/search.py --full               # 强制全量重建
     .venv/bin/python 系统/tools/search.py "<问题>" [-k 5]      # 语义检索
     .venv/bin/python 系统/tools/search.py "<问题>" -r          # 附加 rg 关键词命中
 
@@ -73,41 +74,74 @@ def chunk_text(text: str):
     return out
 
 
-def build_index():
-    from fastembed import TextEmbedding  # noqa: PLC0415
+def build_index(full: bool = False):
+    """增量索引: 按 chunk 内容 hash 复用旧向量, 只 embed 新块。"""
+    import hashlib
     t0 = time.time()
-    cache = VAULT / ".hfcache"
-    cache.mkdir(exist_ok=True)
-    print(f"→ 加载模型 {MODEL}(首次运行会下载 ~90MB,走 hf-mirror,缓存于 .hfcache/)…", file=sys.stderr)
-    model = TextEmbedding(MODEL, cache_dir=str(cache))
+
     files = scan_files()
-    if DB.exists():
-        DB.unlink()
-    con = sqlite3.connect(DB)
-    con.execute("CREATE TABLE chunks (file TEXT, heading TEXT, ord INTEGER, text TEXT, vec BLOB)")
-    n = 0
+    entries = []
     for p in files:
         try:
             text = p.read_text(encoding="utf-8")
         except Exception as e:                      # noqa: BLE001
             print(f"  ⚠ 跳过 {p}: {e}", file=sys.stderr)
             continue
-        chunks = chunk_text(text)
-        if not chunks:
-            continue
-        vecs = list(model.embed([c[1] for c in chunks]))
         rel = str(p.relative_to(VAULT))
-        for i, ((head, body), v) in enumerate(zip(chunks, vecs)):
-            con.execute("INSERT INTO chunks VALUES (?,?,?,?,?)",
-                        (rel, head, i, body, v.astype("float32").tobytes()))
-            n += 1
-    con.commit()
+        for i, (head, body) in enumerate(chunk_text(text)):
+            entries.append({"file": rel, "heading": head, "ord": i, "text": body,
+                            "hash": hashlib.sha1(body.encode("utf-8")).hexdigest()})
+
+    old = {}
+    if DB.exists() and not full:
+        try:
+            con0 = sqlite3.connect(DB)
+            cols = [c[1] for c in con0.execute("PRAGMA table_info(chunks)").fetchall()]
+            if "hash" in cols:
+                for h, v in con0.execute("SELECT hash, vec FROM chunks").fetchall():
+                    old[h] = v
+            else:
+                print("→ 旧索引无 hash 列: 首次全量重建(之后就会增量)", file=sys.stderr)
+            con0.close()
+        except Exception as e:                      # noqa: BLE001
+            print("  ⚠ 读旧索引失败,全量重建:", e, file=sys.stderr)
+
+    missing = [e for e in entries if e["hash"] not in old]
+    reembed = full or not old
+    if reembed:
+        missing = entries
+        old = {}
+    newvec = {}
+    if missing:
+        from fastembed import TextEmbedding  # noqa: PLC0415
+        cache = VAULT / ".hfcache"
+        cache.mkdir(exist_ok=True)
+        print(f"→ 加载模型 {MODEL} · 新嵌入 {len(missing)} 块(复用 {len(entries)-len(missing)})…",
+              file=sys.stderr)
+        model = TextEmbedding(MODEL, cache_dir=str(cache))
+        for e, v in zip(missing, model.embed([e["text"] for e in missing])):
+            newvec[e["hash"]] = v.astype("float32").tobytes()
+    else:
+        print(f"→ 无变化: {len(entries)} 块都在索引里, 不需要重新嵌入")
+
+    tmp = DB.with_suffix(".db.tmp")
+    if tmp.exists():
+        tmp.unlink()
+    con = sqlite3.connect(tmp)
+    con.execute("CREATE TABLE chunks (file TEXT, heading TEXT, ord INTEGER, text TEXT, hash TEXT, vec BLOB)")
+    con.execute("CREATE INDEX idx_chunks_hash ON chunks(hash)")
+    for e in entries:
+        v = old.get(e["hash"]) or newvec.get(e["hash"])
+        con.execute("INSERT INTO chunks VALUES (?,?,?,?,?,?)",
+                    (e["file"], e["heading"], e["ord"], e["text"], e["hash"], v))
     mtime = max((p.stat().st_mtime for p in files), default=0)
     con.execute("CREATE TABLE meta (k TEXT, v TEXT)")
     con.execute("INSERT INTO meta VALUES ('built_at', ?)", (str(time.time()),))
     con.execute("INSERT INTO meta VALUES ('latest_mtime', ?)", (str(mtime),))
-    con.commit()
-    print(f"✓ 索引完成: {len(files)} 个文件, {n} 个块, 耗时 {time.time()-t0:.1f}s → {DB.name}")
+    con.commit(); con.close()
+    os.replace(tmp, DB)
+    print(f"✓ 索引完成: {len(files)} 个文件, {len(entries)} 个块 "
+          f"(新嵌入 {len(newvec)} · 复用 {len(entries)-len(newvec)}), 耗时 {time.time()-t0:.1f}s → {DB.name}")
 
 
 def check_stale(con) -> bool:
@@ -156,11 +190,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("query", nargs="?")
     ap.add_argument("-k", type=int, default=5)
-    ap.add_argument("--index", action="store_true")
+    ap.add_argument("--index", action="store_true", help="增量重建索引")
+    ap.add_argument("--full", action="store_true", help="强制全量重建(忽略旧向量)")
     ap.add_argument("-r", "--rg", action="store_true")
     a = ap.parse_args()
-    if a.index:
-        build_index()
+    if a.index or a.full:
+        build_index(full=a.full)
     elif a.query:
         sys.exit(search(a.query, a.k, a.rg))
     else:

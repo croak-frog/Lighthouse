@@ -42,6 +42,8 @@ from politeness import wait_for_slot  # noqa: E402  同域名 30s 限速
 DISC = VAULT / "系统" / "发现"
 CONFIG = VAULT / "系统" / "发现源.json"
 SEEN_FILE = DISC / "seen.json"
+STATS_FILE = VAULT / "系统" / "发现源统计.json"
+HOST_STATS = {}
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
@@ -94,12 +96,16 @@ def http_get(url, params=None, timeout=30, tries=3, headers=None):
             wait_for_slot(url)                 # 同域名 30s 一次,防封 IP
             r = requests.get(url, params=params, headers=h, timeout=timeout)
             r.raise_for_status()
+            rec = HOST_STATS.setdefault(urlparse(url).netloc.lower(), {"ok": 0, "fail": 0})
+            rec["ok"] += 1
             return r
         except Exception as e:  # noqa: BLE001
             last = e
             if i < tries - 1:
                 time.sleep(2 * (i + 1))
     log(f"    ! 失败: {url[:90]} ({type(last).__name__}: {str(last)[:100]})")
+    rec = HOST_STATS.setdefault(urlparse(url).netloc.lower(), {"ok": 0, "fail": 0})
+    rec["fail"] += 1
     return None
 
 
@@ -392,6 +398,35 @@ def write_report(cands, since, cfg, args):
     return path
 
 
+def write_source_stats(cands):
+    """记录来源健康: 每源本轮候选数 + 每 host 的 http ok/fail(累计)。"""
+    from collections import Counter
+    try:
+        data = json.loads(STATS_FILE.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        data = {}
+    now = datetime.now().isoformat(timespec="seconds")
+    data["updated"] = now
+    data["runs"] = int(data.get("runs", 0)) + 1
+    cnt = Counter(c["source"] for c in cands)
+    data["last_source_counts"] = dict(cnt)
+    src = data.setdefault("sources", {})
+    for name, n in cnt.items():
+        rec = src.setdefault(name, {"runs": 0, "total": 0})
+        rec["runs"] = rec.get("runs", 0) + 1
+        rec["total"] = rec.get("total", 0) + n
+        rec["last"] = n
+        rec["last_date"] = now[:10]
+    hosts = data.setdefault("hosts", {})
+    for host, rec in HOST_STATS.items():
+        h = hosts.setdefault(host, {"ok": 0, "fail": 0})
+        h["ok"] = h.get("ok", 0) + rec.get("ok", 0)
+        h["fail"] = h.get("fail", 0) + rec.get("fail", 0)
+        h["last_run"] = now
+    STATS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return data
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=None)
@@ -475,6 +510,9 @@ def main():
     SEEN_FILE.write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\n报告: {path}")
     print(f"已记 seen: {len(picked)} 条 → {SEEN_FILE.name}")
+    st = write_source_stats(cands)
+    hb = st.get("hosts", {})
+    print(f"来源健康: {len(hb)} 个 host · 本轮 ok {sum(v.get('ok',0) for v in HOST_STATS.values())} / fail {sum(v.get('fail',0) for v in HOST_STATS.values())} → 系统/发现源统计.json")
 
 
 if __name__ == "__main__":
