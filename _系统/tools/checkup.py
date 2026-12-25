@@ -151,8 +151,8 @@ def scan_zombies():
     for f in note_md():
         ts = last_commit_ts(f)
         if ts is None:
-            out.append((str(f.relative_to(VAULT)), "无 git 记录"))
-        elif (now - ts) / 86400 > 60:
+            continue  # 新文件(还没 commit): 不算僵尸;收尾跑时它们本来就没 git 记录
+        if (now - ts) / 86400 > 60:
             out.append((str(f.relative_to(VAULT)), f"{int((now-ts)/86400)} 天"))
     return out
 
