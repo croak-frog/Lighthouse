@@ -12,7 +12,7 @@
     - 源: arXiv API / Hacker News(Algolia) / GitHub Search / HF Daily Papers(hf-mirror) /
           RSS 订阅 / Bing 网页搜索(中英查询;本机实测覆盖差,尽力而为)
     - 跳过: 素材库.md 里已有的 URL + 系统/发现/seen.json 已见过的 URL
-    - 输出: 控制台摘要 + 系统/发现/YYYY-MM-DD_HHMM发现.md 报告; 本轮已报告 URL 记入 seen
+    - 输出: 控制台摘要 + 系统/发现/YYYY-MM-DD-HHMM发现.md 报告; 本轮已报告 URL 记入 seen
     - 只产候选,不改知识树、不入素材表。看中的链接用 `采集:<url>` 或 collect.py 走正常流程
 """
 import argparse
@@ -129,7 +129,7 @@ def fetch_arxiv(queries, since, per=8):
         if r is None:
             continue
         try:
-            feed = feedparser.parse(r.content)
+            feed = feedparser.parse(r.text)  # 用解码后的 text:部分源会让 feedparser 误判编码
         except Exception as e:  # noqa: BLE001
             log("    ! arXiv 解析失败:", e)
             continue
@@ -253,7 +253,7 @@ def fetch_rss(feeds, since, per_feed=10):
         if r is None:
             continue
         try:
-            feed = feedparser.parse(r.content)
+            feed = feedparser.parse(r.text)  # 用解码后的 text:部分源会让 feedparser 误判编码
         except Exception as e:  # noqa: BLE001
             log("    ! feed 解析失败:", f.get("name"), e)
             continue
@@ -368,7 +368,7 @@ def _md_title(t):
 
 def write_report(cands, since, cfg, args):
     DISC.mkdir(exist_ok=True)
-    stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+    stamp = datetime.now().strftime("%Y-%m-%d-%H%M")
     lines = [f"# 发现候选 · {datetime.now():%Y-%m-%d}", "",
              f"> 时间窗: {since} → {datetime.now():%Y-%m-%d}(近 {args.days} 天)  ",
              f"> 关键词 EN: {' / '.join(cfg['queries'].get('en', []))}  ",
