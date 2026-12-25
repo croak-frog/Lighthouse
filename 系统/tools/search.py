@@ -13,10 +13,13 @@
            默认走 hf-mirror.com 国内镜像,可用 HF_ENDPOINT 覆盖)
 """
 import argparse
+import math
 import os
+import re
 import sqlite3
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")  # 必须在 import fastembed 前设置
@@ -71,6 +74,59 @@ def chunk_text(text: str):
             body = body[cut:].strip()
         if body:
             out.append((head, body))
+    return out
+
+
+def bm25_tokens(text: str):
+    """非常轻量的中英混合 tokenizer: 英文/数字按词, 中文按字 + 相邻 bigram。"""
+    t = text.lower()
+    toks = re.findall(r"[a-z0-9]+", t)
+    for seg in re.findall(r"[\u4e00-\u9fff]+", t):
+        toks.extend(list(seg))
+        toks.extend(seg[i:i + 2] for i in range(len(seg) - 1))
+    return toks
+
+
+class BM25Index:
+    def __init__(self, texts, k1=1.5, b=0.75):
+        self.k1 = k1
+        self.b = b
+        self.tf = [Counter(bm25_tokens(t)) for t in texts]
+        self.dls = [sum(c.values()) for c in self.tf]
+        self.N = len(texts)
+        self.avgdl = (sum(self.dls) / self.N) if self.N else 0
+        df = Counter()
+        for c in self.tf:
+            df.update(c.keys())
+        self.df = df
+
+    def scores(self, query: str):
+        qterms = set(bm25_tokens(query))
+        out = [0.0] * self.N
+        if not qterms:
+            return out
+        for i, c in enumerate(self.tf):
+            dl = self.dls[i] or 1
+            s = 0.0
+            for t in qterms:
+                f = c.get(t)
+                if not f:
+                    continue
+                df = self.df.get(t, 0)
+                idf = math.log(1 + (self.N - df + 0.5) / (df + 0.5))
+                s += idf * f * (self.k1 + 1) / (f + self.k1 * (1 - self.b + self.b * dl / self.avgdl))
+            out[i] = s
+        return out
+
+
+def rrf_scores(a, b, k=60, wa=1.0, wb=1.0):
+    """Reciprocal Rank Fusion: 两路分各自排名, 名次倒数相加。
+    实测(46条评测) w_a(dense)=0.2 · w_b(bm25)=1.0 最好(见 系统/评测/报告)。"""
+    out = [0.0] * len(a)
+    for sc, w in ((a, wa), (b, wb)):
+        order = sorted(range(len(sc)), key=lambda i: -sc[i])
+        for rank, i in enumerate(order, 1):
+            out[i] += w / (k + rank)
     return out
 
 
@@ -153,7 +209,7 @@ def check_stale(con) -> bool:
     return latest > float(row[0]) + 1
 
 
-def search(query: str, k: int, with_rg: bool):
+def search(query: str, k: int, with_rg: bool, mode: str = "hybrid"):
     from fastembed import TextEmbedding  # noqa: PLC0415
     if not DB.exists():
         print("✗ 索引不存在,先运行: .venv/bin/python 系统/tools/search.py --index", file=sys.stderr)
@@ -164,18 +220,25 @@ def search(query: str, k: int, with_rg: bool):
     model = TextEmbedding(MODEL, cache_dir=str(VAULT / ".hfcache"))
     qvec = next(iter(model.query_embed([query]))).astype("float32")
     rows = con.execute("SELECT file, heading, text, vec FROM chunks").fetchall()
-    scored = []
+    import numpy as np
+    dense = []
     for f, h, t, blob in rows:
-        import numpy as np
         v = np.frombuffer(blob, dtype="float32")
         denom = (np.linalg.norm(v) * np.linalg.norm(qvec)) or 1e-9
-        scored.append((float(np.dot(v, qvec) / denom), f, h, t))
+        dense.append(float(np.dot(v, qvec) / denom))
+    if mode == "dense":
+        sims = dense
+    else:
+        bm = BM25Index([r[2] for r in rows])
+        bs = bm.scores(query)
+        sims = bs if mode == "bm25" else rrf_scores(dense, bs, wa=0.2)
+    scored = [(float(sims[i]), rows[i][0], rows[i][1], rows[i][2]) for i in range(len(rows))]
     scored.sort(reverse=True)
     print(f"\n=== 语义命中 Top{k}(查询: {query})===")
     for rank, (s, f, h, t) in enumerate(scored[:k], 1):
         snippet = t.replace("\n", " ")[:180]
         print(f"{rank}. [{s:.3f}] {f} §{h}\n   {snippet}…")
-    if not scored or scored[0][0] < 0.45:
+    if mode == "dense" and (not scored or scored[0][0] < 0.45):
         print("⚠ 最高相关度偏低。按工作流:换 2-3 组同义词重试(中英文对照),仍无则如实说『库里没有』")
     if with_rg:
         import subprocess
@@ -193,11 +256,12 @@ def main():
     ap.add_argument("--index", action="store_true", help="增量重建索引")
     ap.add_argument("--full", action="store_true", help="强制全量重建(忽略旧向量)")
     ap.add_argument("-r", "--rg", action="store_true")
+    ap.add_argument("--mode", choices=["dense", "bm25", "hybrid"], default="hybrid")
     a = ap.parse_args()
     if a.index or a.full:
         build_index(full=a.full)
     elif a.query:
-        sys.exit(search(a.query, a.k, a.rg))
+        sys.exit(search(a.query, a.k, a.rg, a.mode))
     else:
         ap.error("需要 <query> 或 --index")
 
