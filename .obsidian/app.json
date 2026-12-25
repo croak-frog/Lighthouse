@@ -1,1 +1,16 @@
-{}
+{
+  "defaultViewMode": "preview",
+  "showInlineTitle": false,
+  "readableLineLength": true,
+  "userIgnoreFilters": [
+    "系统/tools/",
+    "系统/评测/检索评测",
+    "系统/发现/",
+    "系统/日报/",
+    "系统/阅读计划/",
+    "系统/裁决建议/",
+    "系统/双链建议/",
+    "系统/引用校验/",
+    "20知识库/体检/"
+  ]
+}

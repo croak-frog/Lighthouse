@@ -1,0 +1,13 @@
+/* mynote-clean — 只留阅读需要的侧栏 tab
+   左: 文件列表   右: 大纲
+   其它核心视图仍保留(可在命令面板打开), 只是不占 tab 栏。
+   2026-12-25 整理显示层添加。 */
+
+.workspace-split.mod-left-split .workspace-tab-header[data-type="search"],
+.workspace-split.mod-left-split .workspace-tab-header[data-type="bookmarks"],
+.workspace-split.mod-right-split .workspace-tab-header[data-type="backlink"],
+.workspace-split.mod-right-split .workspace-tab-header[data-type="outgoing-link"],
+.workspace-split.mod-right-split .workspace-tab-header[data-type="tag"],
+.workspace-split.mod-right-split .workspace-tab-header[data-type="all-properties"] {
+  display: none !important;
+}
