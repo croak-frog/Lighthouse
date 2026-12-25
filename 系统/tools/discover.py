@@ -51,9 +51,11 @@ HEADERS = {"User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"}
 
 # 检索词相关性过滤(中英都要兼容)
 RELEVANT = re.compile(
-    r"(?i)(\bllm\b|large language model|\bagents?\b|agentic|\bharness\b|harness engineering|"
-    r"context engineering|coding agent|tool[- ]use|claude|chatgpt|\bgpt\b|openai|anthropic|"
-    r"deepseek|gemini|llama|mcp\b|大模型|智能体|上下文工程|提示词|agent\s*框架|智能体框架)"
+    r"(?i)((?<![a-z0-9])llm(?![a-z0-9])|large language model|"
+    r"(?<![a-z0-9])agents?(?![a-z0-9])|agentic|(?<![a-z0-9])harness(?![a-z0-9])|"
+    r"harness engineering|context engineering|coding agent|tool[- ]use|claude|chatgpt|"
+    r"(?<![a-z0-9])gpt(?![a-z0-9])|openai|anthropic|deepseek|gemini|llama|"
+    r"(?<![a-z0-9])mcp(?![a-z0-9])|大模型|智能体|上下文工程|提示词|agent\s*框架|智能体框架)"
 )
 
 
@@ -427,6 +429,29 @@ def write_source_stats(cands):
     return data
 
 
+def pick_rss_balanced(items, total=10):
+    """RSS 组内按源轮转: 每源先取最新 1 条, 再各取第 2 条(每源最多 2, 总共 total)。
+    源顺序按各自最新日期倒序, 且按日期轮换起点 —— 避免大 feed 按日期把新源全挤掉。"""
+    from collections import defaultdict
+    by = defaultdict(list)
+    for c in items:
+        by[c.get("source", "RSS")].append(c)
+    for v in by.values():
+        v.sort(key=lambda c: c["date"] or "", reverse=True)
+    srcs = sorted(by, key=lambda s: by[s][0]["date"] or "", reverse=True)
+    if srcs:
+        shift = datetime.now().toordinal() % len(srcs)
+        srcs = srcs[shift:] + srcs[:shift]
+    out = []
+    for round_i in range(2):
+        for s in srcs:
+            if len(out) >= total:
+                return out
+            if len(by[s]) > round_i:
+                out.append(by[s][round_i])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=None)
@@ -474,12 +499,15 @@ def main():
 
     # 按来源配额均衡选取:避免某天 HN 刷屏把 arXiv/论文/公众号全挤掉
     from collections import defaultdict
-    source_caps = {"arxiv": 8, "hn": 5, "github": 5, "hf": 5, "bing": 3, "rss": 10}
+    source_caps = {"arxiv": 8, "hn": 5, "github": 5, "hf": 5, "bing": 3, "rss": 15}
     groups = defaultdict(list)
     for c in fresh:
         groups[c.get("kind", "")].append(c)
     selected = []
     for kind, items in groups.items():
+        if kind == "rss":
+            selected += pick_rss_balanced(items, source_caps.get("rss", 10))
+            continue
         items.sort(key=lambda c: c["date"] or "", reverse=True)
         selected += items[:source_caps.get(kind, 5)]
     selected.sort(key=lambda c: c["date"] or "", reverse=True)

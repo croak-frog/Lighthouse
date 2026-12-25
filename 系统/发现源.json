@@ -3,8 +3,20 @@
   "limit": 30,
   "rate_limit_seconds": 30,
   "queries": {
-    "en": ["LLM agent", "agent harness", "harness engineering", "context engineering", "coding agent", "Claude Code", "Codex CLI"],
-    "zh": ["大模型 Agent", "智能体 harness", "上下文工程"]
+    "en": [
+      "LLM agent",
+      "agent harness",
+      "harness engineering",
+      "context engineering",
+      "coding agent",
+      "Claude Code",
+      "Codex CLI"
+    ],
+    "zh": [
+      "大模型 Agent",
+      "智能体 harness",
+      "上下文工程"
+    ]
   },
   "wechat_queries": [
     "site:mp.weixin.qq.com 大模型 Agent",
@@ -12,15 +24,61 @@
     "site:mp.weixin.qq.com Claude Code"
   ],
   "rss_feeds": [
-    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml"},
-    {"name": "GitHub Blog", "url": "https://github.blog/feed/"},
-    {"name": "量子位", "url": "https://www.qbitai.com/feed"},
-    {"name": "InfoQ 中文", "url": "https://www.infoq.cn/feed"},
-    {"name": "Lobsters", "url": "https://lobste.rs/rss"},
-    {"name": "新智元", "url": "https://www.aiera.com.cn/feed"},
-    {"name": "雷锋网", "url": "https://www.leiphone.com/feed"},
-    {"name": "钛媒体", "url": "https://www.tmtpost.com/feed"},
-    {"name": "博客园", "url": "https://feed.cnblogs.com/blog/sitehome/rss"},
-    {"name": "RadarAI", "url": "https://radarai.top/feed.xml"}
+    {
+      "name": "OpenAI News",
+      "url": "https://openai.com/news/rss.xml"
+    },
+    {
+      "name": "GitHub Blog",
+      "url": "https://github.blog/feed/"
+    },
+    {
+      "name": "量子位",
+      "url": "https://www.qbitai.com/feed"
+    },
+    {
+      "name": "InfoQ 中文",
+      "url": "https://www.infoq.cn/feed"
+    },
+    {
+      "name": "Lobsters",
+      "url": "https://lobste.rs/rss"
+    },
+    {
+      "name": "新智元",
+      "url": "https://www.aiera.com.cn/feed"
+    },
+    {
+      "name": "雷锋网",
+      "url": "https://www.leiphone.com/feed"
+    },
+    {
+      "name": "钛媒体",
+      "url": "https://www.tmtpost.com/feed"
+    },
+    {
+      "name": "博客园",
+      "url": "https://feed.cnblogs.com/blog/sitehome/rss"
+    },
+    {
+      "name": "RadarAI",
+      "url": "https://radarai.top/feed.xml"
+    },
+    {
+      "name": "公众号·机器之心",
+      "url": "https://wechat2rss.xlab.app/feed/51e92aad2728acdd1fda7314be32b16639353001.xml"
+    },
+    {
+      "name": "公众号·字节跳动技术团队",
+      "url": "https://wechat2rss.xlab.app/feed/4025ea55575daf8bfd8227e68b28d9638b073267.xml"
+    },
+    {
+      "name": "公众号·美团技术团队",
+      "url": "https://wechat2rss.xlab.app/feed/eb4d04149424a874693a51c6fdda0dba8673f5e4.xml"
+    },
+    {
+      "name": "公众号·腾讯技术工程",
+      "url": "https://wechat2rss.xlab.app/feed/9685937b45fe9c7a526dbc32e4f24ba879a65b9a.xml"
+    }
   ]
 }
