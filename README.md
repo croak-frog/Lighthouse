@@ -1,46 +1,50 @@
 # mynote
 
-大模型 · Agent · Harness 方向的个人知识库：本地 markdown + git + Obsidian 双链。
+A personal knowledge base on LLM · agents · harness: local Markdown + git + Obsidian wikilinks.
 
-Obsidian 直接打开这个目录即可。
+**English** · [中文](README.zh-CN.md)
 
-## 本地看(Obsidian)
+Open this folder directly in Obsidian.
 
-1. 打开 Obsidian →「Open folder as vault」→ 选 **`mynote/` 这个目录本身**(不是它的父目录)
-2. 从 [总索引](总索引.md) 或 `20知识库/<大类>/<主题>/MOC.md` 开始读
-3. 首次打开会生成 `.obsidian/`(界面配置);`workspace*.json` / cache 不入 git
+## View locally (Obsidian)
 
-## 从这里看
+1. Open Obsidian → "Open folder as vault" → pick the **`mynote/` folder itself** (not its parent)
+2. Start from [总索引 (master index)](总索引.md) or `20知识库/<category>/<topic>/MOC.md`
+3. Obsidian creates `.obsidian/` on first open; `workspace*.json` / cache are gitignored
 
-- [总索引](总索引.md) — 目录结构与快速上手
-- [分类体系规划](分类体系规划.md) — 大类/主题怎么划
-- [工作流规格](系统/工作流.md) — 触发词、素材表九列规格、状态流转、红线
-- [架构](系统/架构.md) — 五层架构 · 单一事实源
-- [复盘](系统/复盘.md) — 经验与自改进
+## Start here
 
-## 目录
+- [总索引](总索引.md) — directory map and quick start
+- [分类体系规划](分类体系规划.md) — how categories / topics are split
+- [工作流规格](系统/工作流.md) — triggers, the nine-column material table, status flow, red lines
+- [架构](系统/架构.md) — five layers · single source of truth
+- [复盘](系统/复盘.md) — lessons & self-improvement
 
-| 路径 | 是什么 |
+## Layout
+
+| Path | What it is |
 |---|---|
-| `20知识库/` | 知识本体：`大类/主题/文档.md`;每大类 `00目录.md` + `MOC.md`,每主题 `素材库.md` |
-| `原始素材/` | 抓取原文落盘(一素材一子目录:source.md + meta.json) |
-| `系统/` | 运行系统:工作流规格、发现配置与报告、tools、venv |
-| `总索引.md` / `分类体系规划.md` | 入口与分类规则 |
+| `20知识库/` | The knowledge tree: `category/topic/document.md`; each category has `00目录.md` + `MOC.md`, each topic has `素材库.md` |
+| `原始素材/` | Raw captured text (one folder per item: `source.md` + `meta.json`); includes full texts of three books |
+| `系统/` | Operating system: workflow spec, discovery config & reports, tools, venv |
+| `总索引.md` / `分类体系规划.md` | Entry point and classification rules |
 
-## 原则
+## Principles
 
-1. **人只做裁决**:素材先进 `素材库.md`(九列,状态=待阅),人认可才写成知识篇
-2. **知识树两层**:`20知识库/<大类>/<主题>/<文档>.md`
-3. **抓取留原文**:所有采集先落 `原始素材/`,忠实性红线(不编造)
-4. **限速**:同域名 30s 一次(`系统/tools/politeness.py`),防封 IP
+1. **Humans decide**: material goes into `素材库.md` (9 columns, status = 待阅); only after your approval is it written as a knowledge note
+2. **Two-level knowledge tree**: `20知识库/<category>/<topic>/<document>.md`
+3. **Keep the raw text**: captures land in `原始素材/` first — fidelity red line (no fabrication)
+4. **Rate limit**: 30 s per domain (`系统/tools/politeness.py`), to avoid IP bans
 
-## 常用命令(在 mynote/ 根目录跑)
+## Common commands (run from the mynote/ root)
 
 ```bash
-.venv/bin/python 系统/tools/collect.py "<url>" --theme "Harness工程"   # 采集
-.venv/bin/python 系统/tools/search.py "<问题>" -k 5                    # 语义检索
-.venv/bin/python 系统/tools/discover.py                                # 多源发现
-.venv/bin/python 系统/tools/addsource.py <网址>                        # 加信源
+.venv/bin/python 系统/tools/collect.py "<url>" --theme "Harness工程"   # capture one link
+.venv/bin/python 系统/tools/search.py "<question>" -k 5                # semantic search
+.venv/bin/python 系统/tools/discover.py                                # multi-source discovery
+.venv/bin/python 系统/tools/addsource.py <url>                        # add a source
 ```
 
-详见 [总索引](总索引.md)。
+Scheduled tasks: 02:00 GitHub AI tools digest · 03:00 AI article discovery · 04:00 book update check.
+
+See [总索引](总索引.md) for details.

@@ -1,0 +1,17 @@
+{
+ "books": {
+  "ai-agent-book": {
+   "sha": "97753aee16a30dcf13207cbb0dcec8db34371b3b",
+   "checked": "2026-12-25"
+  },
+  "claude-code-cookbook": {
+   "sha": "057f2987adbbe32afd9eced770bde7907958638f",
+   "checked": "2026-12-25"
+  },
+  "harness-engineering": {
+   "sha": "ef99aded6010da8c8395600560218f4bc83c17ec",
+   "checked": "2026-12-25"
+  }
+ },
+ "checked": "2026-12-25"
+}

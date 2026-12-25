@@ -23,6 +23,7 @@ metadata:
 | `裁决建议[:<主题>]` | 一行一议:建议 + 一句理由 | `系统/裁决建议/YYYY-MM-DD-*.md` |
 | `阅读计划` | `.venv/bin/python 系统/tools/readingplan.py` | `系统/阅读计划/YYYY-Www.md` |
 | `AI小工具` / `每日工具` | `.venv/bin/python 系统/tools/githubtools.py` | `系统/日报/YYYY-MM-DD-AI小工具.md` |
+| `书稿更新` | `.venv/bin/python 系统/tools/bookupdater.py` | 原始素材/ 三本书 + `系统/书稿状态.json` |
 | `知识库体检` | `.venv/bin/python 系统/tools/checkup.py` | `20知识库/体检/YYYY-Qn-体检报告.md` |
 | `发现` / `定时检索` | `.venv/bin/python 系统/tools/discover.py` | `系统/发现/YYYY-MM-DD_HHMM发现.md` |
 | `库速览` | 统计 待阅 / 待入库 / 已入库 | 一段话(只读) |
