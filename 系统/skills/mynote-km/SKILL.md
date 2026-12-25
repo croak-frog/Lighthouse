@@ -1,6 +1,6 @@
 ---
 name: mynote-km
-description: mynote 个人知识库操作入口:采集 / 入库 / 问答 / 体检 / 多源发现 / 阅读计划 / 裁决建议。用户说「采集:<url>」「更新知识库:<主题>」「库里查:<问题>」「裁决建议」「阅读计划」「库速览」「知识库体检」「发现」「复盘」,或提到 mynote / 素材表 / 知识入库时使用。库在会话工作区 mynote/。
+description: mynote 个人知识库操作入口:采集 / 入库 / 问答 / 体检 / 多源发现 / 阅读计划 / 裁决建议。用户说「采集:<url>」「更新知识库:<主题>」「库里查:<问题>」「裁决建议」「阅读计划」「AI小工具」「库速览」「知识库体检」「发现」「复盘」,或提到 mynote / 素材表 / 知识入库时使用。库在会话工作区 mynote/。
 license: MIT
 metadata:
   author: jess
@@ -22,6 +22,7 @@ metadata:
 | `库里查:<问题>` | `.venv/bin/python 系统/tools/search.py "<问题>" -k 5` + 关键词 | 先报证据再答(带 wikilink + 原文句) |
 | `裁决建议[:<主题>]` | 一行一议:建议 + 一句理由 | `系统/裁决建议/YYYY-MM-DD-*.md` |
 | `阅读计划` | `.venv/bin/python 系统/tools/readingplan.py` | `系统/阅读计划/YYYY-Www.md` |
+| `AI小工具` / `每日工具` | `.venv/bin/python 系统/tools/githubtools.py` | `系统/日报/YYYY-MM-DD-AI小工具.md` |
 | `知识库体检` | `.venv/bin/python 系统/tools/checkup.py` | `20知识库/体检/YYYY-Qn-体检报告.md` |
 | `发现` / `定时检索` | `.venv/bin/python 系统/tools/discover.py` | `系统/发现/YYYY-MM-DD_HHMM发现.md` |
 | `库速览` | 统计 待阅 / 待入库 / 已入库 | 一段话(只读) |
