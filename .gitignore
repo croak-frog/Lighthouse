@@ -17,3 +17,7 @@ __pycache__/
 .obsidian/workspace-mobile.json
 .obsidian/cache
 .trash/
+
+# crawl4ai / playwright 浏览器(运行态)
+.crawl4ai/
+.playwright-browsers/

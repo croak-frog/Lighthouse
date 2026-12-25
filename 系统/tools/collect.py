@@ -17,6 +17,7 @@
 import argparse
 import html as htmllib
 import json
+import os
 import re
 import sys
 import time
@@ -33,6 +34,11 @@ _TOOLS = Path(__file__).resolve().parent
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
 from politeness import wait_for_slot  # noqa: E402  同域名 30s 限速
+
+# crawl4ai / Playwright 的缓存与浏览器都放仓库内(不改用户主目录)
+os.environ.setdefault("CRAWL4_AI_BASE_DIRECTORY", str(VAULT))
+os.environ.setdefault("CRAWL4AI_NO_CLOUD_NOTICE", "1")
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(VAULT / ".playwright-browsers"))
 RAW = VAULT / "原始素材"
 KB = VAULT / "20知识库"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -76,6 +82,23 @@ def fetch(url: str, tries: int = 3) -> str:
             if i < tries - 1:
                 time.sleep(2 * (i + 1))
     raise RuntimeError(f"抓取失败({last_err})") from last_err
+
+
+def fetch_js(url: str) -> str:
+    """crawl4ai(Playwright headless) 渲染 JS 页面, 返回 HTML; 失败返回空串。"""
+    try:
+        import asyncio
+        from crawl4ai import AsyncWebCrawler  # noqa: PLC0415
+
+        async def _run():
+            async with AsyncWebCrawler(headless=True) as crawler:
+                r = await crawler.arun(url=url)
+                return r.html if getattr(r, "success", False) and r.html else ""
+
+        return asyncio.run(_run())
+    except Exception as e:  # noqa: BLE001
+        log(f"    ! crawl4ai 失败: {type(e).__name__}: {str(e)[:120]}")
+        return ""
 
 
 def _strip_tags(fragment: str) -> str:
@@ -184,6 +207,8 @@ def main() -> int:
     ap.add_argument("url")
     ap.add_argument("--theme", help="素材归属主题(即 20知识库/<大类>/<主题> 的主题目录名)")
     ap.add_argument("--force", action="store_true", help="跳过查重")
+    ap.add_argument("--js", action="store_true", help="强制用 crawl4ai JS 渲染")
+    ap.add_argument("--nojs", action="store_true", help="关闭 crawl4ai JS fallback")
     args = ap.parse_args()
 
     dup = dedup_check(args.url)
@@ -201,6 +226,18 @@ def main() -> int:
 
     info = extract(page, args.url)
     text_len = len(info["text"])
+    if args.js or (text_len < 300 and not args.nojs):
+        log("→ 正文偏短, 尝试 crawl4ai(Playwright) JS 渲染…")
+        wait_for_slot(args.url)                 # 再次访问同域, 仍守 30s 限速
+        jshtml = fetch_js(args.url)
+        if jshtml:
+            info2 = extract(jshtml, args.url)
+            if args.js or len(info2["text"]) > text_len:
+                info = info2
+                info["extractor"] = f"{info2['extractor']}+crawl4ai"
+                text_len = len(info["text"])
+                page = jshtml
+                log(f"   crawl4ai 后正文 {text_len} 字")
     coverage = "完整" if text_len >= 800 else ("较全" if text_len >= 300 else "仅索引层(正文未抓回)")
     log(f"→ 抽取完成: {info['extractor']},正文 {text_len} 字,覆盖度={coverage}")
 
@@ -218,7 +255,7 @@ def main() -> int:
     if existing is not None:
         out_dir = existing
     else:
-        base = RAW / f"{datetime.now():%Y%m%d}_{_slugify(info['title'], 30)}_{_slugify(source, 12)}"
+        base = RAW / f"{datetime.now():%Y%m%d}{_slugify(info['title'], 30)}{_slugify(source, 12)}"
         out_dir = base
         n = 2
         while out_dir.exists():
