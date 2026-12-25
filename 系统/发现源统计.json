@@ -1,123 +1,216 @@
 {
- "updated": "2026-12-25T11:08:21",
- "runs": 1,
+ "updated": "2026-12-26T03:23:12",
+ "runs": 2,
  "last_source_counts": {
+  "arXiv": 43,
+  "Hacker News": 32,
+  "GitHub": 33,
+  "HF Daily Papers": 8,
   "OpenAI News": 10,
   "GitHub Blog": 2,
-  "量子位": 6,
-  "InfoQ 中文": 3,
+  "量子位": 5,
+  "InfoQ 中文": 6,
   "Lobsters": 1,
-  "新智元": 9,
-  "钛媒体": 2,
-  "博客园": 4,
-  "RadarAI": 10
+  "新智元": 10,
+  "钛媒体": 1,
+  "博客园": 6,
+  "RadarAI": 10,
+  "公众号·机器之心": 10,
+  "公众号·字节跳动技术团队": 5,
+  "公众号·美团技术团队": 2,
+  "公众号·腾讯技术工程": 8,
+  "Bing": 2
  },
  "sources": {
   "OpenAI News": {
-   "runs": 1,
-   "total": 10,
+   "runs": 2,
+   "total": 20,
    "last": 10,
-   "last_date": "2026-12-25"
+   "last_date": "2026-12-26"
   },
   "GitHub Blog": {
-   "runs": 1,
-   "total": 2,
+   "runs": 2,
+   "total": 4,
    "last": 2,
-   "last_date": "2026-12-25"
+   "last_date": "2026-12-26"
   },
   "量子位": {
-   "runs": 1,
-   "total": 6,
-   "last": 6,
-   "last_date": "2026-12-25"
+   "runs": 2,
+   "total": 11,
+   "last": 5,
+   "last_date": "2026-12-26"
   },
   "InfoQ 中文": {
-   "runs": 1,
-   "total": 3,
-   "last": 3,
-   "last_date": "2026-12-25"
+   "runs": 2,
+   "total": 9,
+   "last": 6,
+   "last_date": "2026-12-26"
   },
   "Lobsters": {
-   "runs": 1,
-   "total": 1,
+   "runs": 2,
+   "total": 2,
    "last": 1,
-   "last_date": "2026-12-25"
+   "last_date": "2026-12-26"
   },
   "新智元": {
-   "runs": 1,
-   "total": 9,
-   "last": 9,
-   "last_date": "2026-12-25"
+   "runs": 2,
+   "total": 19,
+   "last": 10,
+   "last_date": "2026-12-26"
   },
   "钛媒体": {
-   "runs": 1,
-   "total": 2,
-   "last": 2,
-   "last_date": "2026-12-25"
+   "runs": 2,
+   "total": 3,
+   "last": 1,
+   "last_date": "2026-12-26"
   },
   "博客园": {
-   "runs": 1,
-   "total": 4,
-   "last": 4,
-   "last_date": "2026-12-25"
+   "runs": 2,
+   "total": 10,
+   "last": 6,
+   "last_date": "2026-12-26"
   },
   "RadarAI": {
+   "runs": 2,
+   "total": 20,
+   "last": 10,
+   "last_date": "2026-12-26"
+  },
+  "arXiv": {
+   "runs": 1,
+   "total": 43,
+   "last": 43,
+   "last_date": "2026-12-26"
+  },
+  "Hacker News": {
+   "runs": 1,
+   "total": 32,
+   "last": 32,
+   "last_date": "2026-12-26"
+  },
+  "GitHub": {
+   "runs": 1,
+   "total": 33,
+   "last": 33,
+   "last_date": "2026-12-26"
+  },
+  "HF Daily Papers": {
+   "runs": 1,
+   "total": 8,
+   "last": 8,
+   "last_date": "2026-12-26"
+  },
+  "公众号·机器之心": {
    "runs": 1,
    "total": 10,
    "last": 10,
-   "last_date": "2026-12-25"
+   "last_date": "2026-12-26"
+  },
+  "公众号·字节跳动技术团队": {
+   "runs": 1,
+   "total": 5,
+   "last": 5,
+   "last_date": "2026-12-26"
+  },
+  "公众号·美团技术团队": {
+   "runs": 1,
+   "total": 2,
+   "last": 2,
+   "last_date": "2026-12-26"
+  },
+  "公众号·腾讯技术工程": {
+   "runs": 1,
+   "total": 8,
+   "last": 8,
+   "last_date": "2026-12-26"
+  },
+  "Bing": {
+   "runs": 1,
+   "total": 2,
+   "last": 2,
+   "last_date": "2026-12-26"
   }
  },
  "hosts": {
   "openai.com": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "github.blog": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "www.qbitai.com": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "www.infoq.cn": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "lobste.rs": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "www.aiera.com.cn": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "www.leiphone.com": {
    "ok": 0,
-   "fail": 1,
-   "last_run": "2026-12-25T11:08:21"
+   "fail": 2,
+   "last_run": "2026-12-26T03:23:12"
   },
   "www.tmtpost.com": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "feed.cnblogs.com": {
-   "ok": 1,
+   "ok": 2,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
   },
   "radarai.top": {
+   "ok": 2,
+   "fail": 0,
+   "last_run": "2026-12-26T03:23:12"
+  },
+  "export.arxiv.org": {
+   "ok": 10,
+   "fail": 0,
+   "last_run": "2026-12-26T03:23:12"
+  },
+  "hn.algolia.com": {
+   "ok": 10,
+   "fail": 0,
+   "last_run": "2026-12-26T03:23:12"
+  },
+  "api.github.com": {
+   "ok": 7,
+   "fail": 0,
+   "last_run": "2026-12-26T03:23:12"
+  },
+  "hf-mirror.com": {
    "ok": 1,
    "fail": 0,
-   "last_run": "2026-12-25T11:08:21"
+   "last_run": "2026-12-26T03:23:12"
+  },
+  "wechat2rss.xlab.app": {
+   "ok": 4,
+   "fail": 0,
+   "last_run": "2026-12-26T03:23:12"
+  },
+  "cn.bing.com": {
+   "ok": 13,
+   "fail": 0,
+   "last_run": "2026-12-26T03:23:12"
   }
  }
 }
