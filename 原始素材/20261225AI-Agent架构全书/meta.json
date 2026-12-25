@@ -1,0 +1,11 @@
+{
+  "url": "https://waylandz.com/ai-agent-book/",
+  "title": "AI Agent 架构：从单体到企业级多智能体",
+  "author": "Wayland Zhang",
+  "date": "2026",
+  "license": "CC BY-NC-SA 4.0",
+  "repo": "Kocoro-lab/ai-agent-book",
+  "coverage": "全文",
+  "chars": 600878,
+  "merged": "source.md"
+}
