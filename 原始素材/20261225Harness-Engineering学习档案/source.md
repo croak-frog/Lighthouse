@@ -113,6 +113,75 @@ description: 把一批 Harness Engineering 调研候选（文章/论文/工具�
 - 历史首批实例：articles.md #19–27（2026-06 收录的 9 篇）+ 末尾观察项表 14 行
 
 
+<!-- file: .claude/skills/site-design/SKILL.md -->
+
+---
+name: site-design
+description: 新建或修改本仓库文档站（harness.dyu.sh，VitePress）的任何前端页面、组件或样式时必须使用：先读 DESIGN.md，用 Design Tokens 实现，再构建、真实渲染、截图检查对齐、留白、层级和移动端适配，发现问题修到通过。触发场景：改动 .vitepress/theme/ 下的 .css 或 .vue、调整首页或文章版式、新增随文实验组件，或用户说「改一下页面 / 样式不对 / 对齐有问题 / 手机上看着怪 / 加个组件」。
+---
+
+# site-design —— 文档站前端改动流程
+
+> 规则在 [`DESIGN.md`](../../../DESIGN.md)，本文只讲步骤。两边冲突时以 DESIGN.md 为准。
+
+## ① 动手前
+
+1. 读完 `DESIGN.md`。
+2. 跑 `git status`。`.vitepress/theme/` 里有别人未提交的改动时，不碰那些文件；必须碰就先问。
+3. 留一份改动前的构建，之后对比用：
+
+```bash
+npx vitepress build --outDir /tmp/site-before
+```
+
+## ② 实现
+
+- 间距、字号、圆角、触控高度只用 token。没有合适的，先换成相邻一级，不要新造数值。
+- 确实需要新 token：同时改 `custom.css` 和 `DESIGN.md`，并说明现有刻度为什么不够。
+- 组件适应自己的容器用 `@container`；`@media` 只用 DESIGN.md 列出的宽度。
+- 动效放进 `prefers-reduced-motion: no-preference`。
+
+## ③ 静态检查
+
+```bash
+node scripts/check-design-tokens.mjs
+```
+
+报错会给出文件、行号和该用的 token。不要用提高基线来消除报错；例外按 DESIGN.md 第 6 节写明原因。
+
+## ④ 渲染与截图
+
+```bash
+npm run docs:build && npm run docs:verify:design
+```
+
+改的页面不在默认三页里，就用 `--page` 指定（可重复）：
+
+```bash
+node scripts/verify-design.mjs --page concepts/04-agent-readability
+```
+
+旧版截图用 `--dist /tmp/site-before --out output/design-before` 生成。
+
+## ⑤ 打开截图看
+
+脚本全绿**不等于**通过，它看不出「横排变成了竖排」这类退步。截图是整页长图，随文实验会自动展开。至少打开改动页面的 390、768、1440 三张；改过断点或列数的，再看 720 和 900。与旧版并排，逐项回答：
+
+- [ ] **对齐**：同级内容是否共用一条左边线？数字列是否右对齐？
+- [ ] **留白**：标题上方是否大于下方？同类间距是否一致？有没有突然挤或突然空的地方？
+- [ ] **层级**：眯起眼，第一眼落在哪里？是不是该落的地方？
+- [ ] **移动端**：有没有孤字成行、标题断在词中间、按钮挤在一起？
+- [ ] **768**：平板宽度是否还是预期的那种排法？断点附近最容易出错
+- [ ] **深色**：分隔线和次要文字是否还看得清？
+- [ ] **没改的地方**：有没有跟着变？
+
+## ⑥ 修到通过
+
+有问题就改，从 ③ 重来。改动涉及首页插图或随文实验时，另跑 `npm run docs:verify:rein` 或 `npm run docs:verify:labs`。提交前跑 `bash scripts/check-consistency.sh`。
+
+汇报时写明：看了哪些页面和宽度、修了什么、还剩什么没解决。没有渲染过就说没有渲染过。
+
+
 <!-- file: AGENTS.md -->
 
 # Harness Engineering 学习档案
@@ -149,6 +218,10 @@ description: 把一批 Harness Engineering 调研候选（文章/论文/工具�
 每个子目录都有自己的 AGENTS.md，说明该目录的用途、内容组织方式和写作约定。
 从任何一个目录开始，都能找到下一步该看什么。
 
+## 前端改动
+
+新建或修改文档站的页面、组件或样式之前，**必须先读 [`DESIGN.md`](DESIGN.md)**，并按 [`site-design`](.claude/skills/site-design/SKILL.md) 的流程走完：用 token 实现、构建、真实渲染、打开截图检查对齐、留白、层级和移动端，有问题修到通过。没有渲染过的前端改动不算完成。
+
 ## 机械化检查
 
 `scripts/check-consistency.sh` 守护"漂移"问题：
@@ -168,6 +241,8 @@ description: 把一批 Harness Engineering 调研候选（文章/论文/工具�
 - **C13** — 零插图声明须留痕：C10 只能证伪"多报"（嵌图数 < 声明数才 FAIL），因此 `sourceFigureCount: 0` 在本地**永远无法被证伪**——不管你有没有真去核对原文，它都是绿的。2026-07-27 就是这个洞放行了一个假 0（原文实有 4 张配图）。C10 刻意零网络、无法回查原文，所以改为要求留痕：**声明 0 的译文必须同时带 `sourceFigureAudit` 字段，值里要有 `YYYY-MM-DD` 核对日期**，写清怎么核对的、结论是什么。`null` 仍然 SKIP——它本来就自陈未审计
 - **C14** — 文档站防漂移：VitePress 站点（部署到 harness.dyu.sh）的侧边栏与首页统计一律由 `.vitepress/sidebar.mjs` 在构建时从文件系统生成，不手写。三条不变量：站点源码（`index.md`、`.vitepress/`）不得出现裸计数（"N 篇"），数字只能来自 `computeStats()`；每个一等内容文件必须在生成的侧边栏中恰好出现一次；仓库内禁止任何 symlink——Vite 会解引用 `public/` 下的软链、图片管线会读取链接目标，一条软链即可把仓库外文件带进公开产物（后两条经 `node .vitepress/sidebar.mjs --verify` 执行）。构建产物侧另有 `scripts/verify-dist.mjs` 断言页面与 `.md` 副本一一对应、副本链接可达、dist 无 symlink。首页缰绳插图另有 `scripts/verify-rein-labels.mjs`（`npm run docs:verify:rein`，在 PR 的 `docs-build` 工作流里跑）：沿曲线与箭头路径采样、按保守字宽估算标签外框，断言每个标签离描边 ≥ 6 个 viewBox 单位、节点圆心落在曲线上、标签互不重叠且不越出 viewBox。站点脚手架不存在时 SKIP；node 不可用时 verify 半边 SKIP、裸计数 grep 照常执行
 
+- **C15** — 设计 token：`.vitepress/theme/` 的间距、字号、圆角和触控高度一律引用 `custom.css` 定义的 token，`@media` 只用 `DESIGN.md` 列出的宽度，token 名字在两处双向核对。例外须在同一行写 `token-ok: 原因`。早于规范的随文实验记在 `scripts/design-tokens-baseline.json`，只降不升。由 `scripts/check-design-tokens.mjs` 执行（零依赖）；主题不存在或 node 不可用时 SKIP
+
 站点分享图由 `.vitepress/share-cards.mjs` 在构建时生成，使用页面完整标题。排版规则见 `.vitepress/card-title.mjs`。不手工维护逐篇图和短标题。C14 产物校验同时检查分享图引用、替代文本、尺寸与文件指纹。
 
 执行：`bash scripts/check-consistency.sh`（仓库根目录）
@@ -182,6 +257,115 @@ description: 把一批 Harness Engineering 调研候选（文章/论文/工具�
 - 正文数字一律由 `bash scripts/release-notes.sh` 生成，不手数：脚本在目标提交的临时 worktree 里跑 `check-consistency.sh`（经 `CONSISTENCY_EXPORT` 导出权威值），检查不全绿就拒绝出数；另列自上一个 tag 以来新增的译文与编号条目。重算已发布版本：`--ref v2026.11`。
 - `.github/workflows/release-draft.yml` 每月 1 日检查：自上一个 tag 以来内容目录有变化，就开（或刷新）一个「Release 草稿：vYYYY.MM」issue。workflow 只有 `issues: write`，不能建 tag 或 Release；发布由维护者确认后在本机用 `gh release create` 完成。
 - 输出不带人名：条目只列主题（去掉「来源 / 作者 —」前缀），译文只列中文标题；存在 `RELEASE_NAME_GUARD` 指向的模式文件时，命中即拒绝输出。
+
+
+<!-- file: DESIGN.md -->
+
+# 文档站设计规范
+
+> 适用范围：`harness.dyu.sh`，即 `.vitepress/theme/` 下的全部样式和组件。
+> 新建或修改前端页面，先读本文，再按 [`site-design`](.claude/skills/site-design/SKILL.md) 的流程动手和验收。
+>
+> 数值的唯一事实源是 [`custom.css`](.vitepress/theme/custom.css)。本文只写名字、用途和理由；两边的名字由 C15 双向核对。
+
+## 1. 为谁设计
+
+- **内容**：中文长文，包括概念笔记、译文和随文实验。读者来这里是为了读完一篇文章，不是操作一个后台。
+- **气质**：远帆——白纸、墨蓝、宋体标题、大片留白。界面退后，文字在前。
+- **技术栈**：VitePress 默认主题 + 覆盖样式。三栏结构、导航和断点都由默认主题决定，我们顺着它改，不另起一套。
+
+## 2. 选型：外来数值只取一套
+
+不同体系的数值混用，正是视觉冲突的来源。所以**外来数值只取 Fluent 2**：间距刻度和触控尺寸用它的，其他体系只借原则，不借数字。字号和圆角沿用本站原有的一套，不来自任何体系。
+
+| 体系 | 取舍 | 理由 |
+|------|------|------|
+| [Fluent 2](https://fluent2.microsoft.design/layout) | **主体系** | 4px 刻度加 2/6/10 光学值，与本站原有数值最接近；「稿纸栅格」（单栏正文加页边）正是为连续长文准备的 |
+| [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/layout) | 借原则 | 重要的靠前靠上；对齐表示同级，缩进表示从属；按可用空间而不是设备型号布局 |
+| [Material 3](https://m3.material.io/foundations/layout/breakpoints/overview) | 借原则 | 换断点时问五件事：显露、分栏、缩放、移位、替换；控制行长。它的 600/840 断点不用，会与 VitePress 自身的切换点打架 |
+| [Carbon](https://carbondesignsystem.com/building-blocks/foundations/spacing/overview) | 不用 | 为信息密集的企业界面设计，密度与长文阅读相反 |
+| [Atlassian](https://atlassian.design/foundations/spacing/) | 不用 | 8px 基准的刻度与 Fluent 重叠，两套并存只会多出一种写法 |
+| [Ant Design](https://ant.design/docs/spec/layout/) | 不用 | 24 栏栅格解决的是后台多区块排布，本站正文只有一栏 |
+
+以上页面于 2026-12-25 逐一读过。什么时候重选：站点出现数据看板或表单密集页时，再单独评估 Carbon，不要直接改本站刻度。
+
+## 3. Design Tokens
+
+基础 token 的名字就是数值（`--space-16` 等于 16px），名实不符会被 C15 拦下。
+
+**间距**，按关系远近选，不按「看着差不多」选：
+
+| 关系 | Token |
+|------|-------|
+| 控件内部的光学对齐 | `--space-2` `--space-6` `--space-10` |
+| 同一组内：标签与标题、标题与说明 | `--space-4` `--space-8` `--space-12` |
+| 组与组：段落、列表项、卡片内边距 | `--space-16` `--space-20` `--space-24` `--space-28` |
+| 块与块：代码、图片、小节 | `--space-32` `--space-36` `--space-40` `--space-48` |
+| 章与章 | `--space-64` `--space-80`（Fluent 公布的刻度止于 56，这两级是本站的延伸） |
+
+**字号**，最小 12px，正文不低于 16px。没有用 Fluent 的字阶：它的 Web 字阶从 16 直接跳到 20，缺长文正文要用的 17 和 18。
+
+| 用途 | Token |
+|------|-------|
+| 英文小标、计数、元信息 | `--type-12` `--type-13` |
+| 界面文字、表格、代码 | `--type-14` `--type-15` |
+| 正文（手机 / 桌面 / 宋体） | `--type-16` `--type-17` `--type-18` |
+| 条目标题、三级标题 | `--type-18` `--type-20` |
+| 章节标题 | `--type-22` `--type-24` |
+| 文章标题、首屏标题 | `--type-h1` `--type-cover`（随视口缩放） |
+| 实验里的单个大号读数 | `--type-figure` |
+
+**圆角**：行内小件 `--corner-small`，代码块和卡片 `--corner-block`，弹层 `--corner-dialog`。圆形用 `50%`。只有 `--corner-small` 与 Fluent 相同，另外两级是本站原有的。
+
+**控件**：手指会点到的一律 `--touch`（44px，Fluent 2 对 iOS 与 Web 规定的下限）；只给鼠标用的可以是 `--control`。
+
+**颜色**：只用 `--he-*`、`--quiet`、`--tint`。强调色只有 `--he-rein` 一个，用来指路，不用来装饰。深色模式只换三个底色，其余由 `color-mix` 推出。随文实验另有 `--lab-good` 和 `--lab-warning` 表示对错。
+
+## 4. 栅格与断点
+
+- **首页**：外框 `--measure`（928px），正文列 `--column`（820px）。首屏图对齐外框，其余章节共用正文列的左边线。
+- **文章**：稿纸栅格，单栏正文 `--reading`（688px），约 40 个汉字一行，上限 46 字。侧栏和本页目录是页边，不参与正文对齐。
+- **手机**：页边距 `--gutter`，随视口在 16–28px 之间变化。
+
+`@media` 只允许下面几个宽度，除第一个外都是 VitePress 自己的切换点：
+
+| 宽度 | 发生什么 |
+|------|----------|
+| ≤ 374 | 窄屏手机，只收紧字距和间隙，不改结构 |
+| ≤ 767 / ≥ 768 | 单栏；导航收进菜单；正文 17 → 16 |
+| ≤ 959 / ≥ 960 | 侧栏收起；首页的双列目录和三列卡片都保留到 768 |
+| ≤ 1279 / ≥ 1280 | 右侧本页目录收起 |
+
+组件要适应的是自己的容器，用 `@container`，阈值由内容决定，不受上表限制。
+
+## 5. 对齐、层级与留白
+
+1. 同级内容共用一条左边线。只有从属内容才缩进。
+2. 层级先靠留白，再靠字号，最后才用颜色。标题上方的空隙必须大于下方，让它归属后文。
+3. 同类元素用同一个间距。不要为了填满一行去改其中一个。
+4. 分隔线只用 1px 的 `--he-hairline`。留白能分清的地方不加线，也不套卡片。
+5. 一屏只有一个视觉重点。首页是那片海，文章页是标题。
+6. 断点之间功能不减，只重排。确实放不下时，先收起次要的元信息。
+
+## 6. 例外
+
+光学修正可以偏离刻度，但要在**同一行**写明原因，没有原因的不算：
+
+```css
+font-size: 11.5px; /* token-ok: SVG viewBox 单位；verify-rein-labels.mjs 按字面量解析 */
+```
+
+SVG 内的字号是 viewBox 单位，不是屏幕像素，始终写字面量。改成 `var()` 会让缰绳插图的校验读到 0，然后**假通过**。
+
+## 7. 检查
+
+| 命令 | 管什么 | 在哪里拦 |
+|------|--------|----------|
+| `node scripts/check-design-tokens.mjs` | 间距、字号、圆角、触控高度的裸数值，清单外断点，token 与本文不一致。图形自身的宽高（圆点、箭头、插图）不在检查范围 | C15：CI 必跑；启用仓库自带的 pre-commit 钩子后，提交时也拦 |
+| `npm run docs:verify:design` | 渲染后的溢出、左边线、字号下限、触控高度、行长，并输出截图 | 改前端时手动跑 |
+| 打开截图看 | 层级、节奏、整体观感 | 机器不下结论，必须看 |
+
+**存量**：少数随文实验还没迁移，文件名和违规数记在 `scripts/design-tokens-baseline.json`，只降不升。新组件不进基线，从第一天起就用 token。
 
 
 <!-- file: README.en.md -->
@@ -202,7 +386,7 @@ description: 把一批 Harness Engineering 调研候选（文章/论文/工具�
 
 [Write the eighth test in 30 seconds](https://harness.dyu.sh/thinking/evaluation-elephant-in-the-room#evaluation-lab) to decide what counts as a line, or [follow Ralph through four iterations](practice/01-ralph-demo/README.md). Both links are in Chinese.
 
-**This archive is itself a worked example of harness engineering**: every directory has an `AGENTS.md` as its map, and the C1–C14 mechanical checks in [`scripts/check-consistency.sh`](scripts/check-consistency.sh) are enforced by a pre-commit hook and CI (`consistency / check`).
+**This archive is itself a worked example of harness engineering**: every directory has an `AGENTS.md` as its map, and the C1–C15 mechanical checks in [`scripts/check-consistency.sh`](scripts/check-consistency.sh) are enforced by a pre-commit hook and CI (`consistency / check`).
 
 Listed in [awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering#tutorials--educational) under Tutorials & Educational — [maintainer's note](https://github.com/ai-boost/awesome-harness-engineering/pull/460#issuecomment-7096382171): "The translations archive plus the repo's own AGENTS.md/CI consistency checks make it a solid worked example for the section."
 
@@ -438,7 +622,7 @@ The "Ralph Wiggum Loop" is the core implementation pattern of Harness Engineerin
 
 ## 🛠️ Development Notes
 
-The repo ships with a consistency checker, `scripts/check-consistency.sh`, guarding against count and fidelity drift across fourteen layers of checks:
+The repo ships with a consistency checker, `scripts/check-consistency.sh`, guarding against count and fidelity drift across fifteen layers of checks:
 
 - **C1-C2** — `references/articles.md` article count + its 4 downstream claim sites (README × 2 badges, `prompts/deep-research-tracker.md` header, `references/AGENTS.md` overview)
 - **C3** — actual `*.md` file counts in `concepts/` / `thinking/` / `feedback/` match the README "X 篇" claims
@@ -458,6 +642,7 @@ The repo ships with a consistency checker, `scripts/check-consistency.sh`, guard
   - `npm run docs:verify:dist` also checks image URLs in Open Graph, X and existing structured data, plus dimensions, content hashes and alt text.
   - `npm run docs:verify:dist` checks that the cover, article titles and reading controls render in static HTML. It checks homepage exports, one Markdown copy per page, working links and images in those copies, and the absence of symlinks and preview controls.
   - If the sailboat image fails to load, the homepage shows the rein illustration. `npm run docs:verify:rein` checks that labels clear the curve by at least 6 viewBox units, nodes sit on the curve, and labels neither overlap nor overflow the viewBox.
+- **C15** — Site styles use only the design tokens and breakpoints defined in [`DESIGN.md`](DESIGN.md). Hard-coded spacing, type sizes and corner radii fail the check; exceptions need a reason on the same line. `npm run docs:verify:design` opens the built site in Chrome, checks overflow, alignment, minimum type size, touch height and line length, and saves screenshots for review.
 
 **Enable the pre-commit hook after first clone:**
 
@@ -465,7 +650,7 @@ The repo ships with a consistency checker, `scripts/check-consistency.sh`, guard
 git config core.hooksPath .githooks
 ```
 
-Once enabled, every commit touching the README, `AGENTS.md`, `references/articles.md`, `references/AGENTS.md`, `index.md`, `.vitepress/`, `scripts/check-consistency.sh`, or any `*.md` (nested included) under `concepts/` / `thinking/` / `feedback/` / `works/` / `practice/` / `tools/` / `prompts/` runs the checks automatically; staging a symlink at any path is rejected outright (the repo-wide C14 ban, judged on the staged state). Unrelated commits are left alone.
+Once enabled, every commit touching the README, `AGENTS.md`, `references/articles.md`, `references/AGENTS.md`, `index.md`, `.vitepress/`, `DESIGN.md`, `scripts/check-consistency.sh`, the C15 checker and its baseline, or any `*.md` (nested included) under `concepts/` / `thinking/` / `feedback/` / `works/` / `practice/` / `tools/` / `prompts/` runs the checks automatically; staging a symlink at any path is rejected outright (the repo-wide C14 ban, judged on the staged state). Unrelated commits are left alone.
 
 **Run manually:** `bash scripts/check-consistency.sh`
 
@@ -477,7 +662,7 @@ See the "机械化检查" section of the root `AGENTS.md` for details.
 
 > This archive now curates itself.
 >
-> Bringing in outside research no longer runs on vibes — it follows a pipeline frozen into a skill, [`curate-research`](.claude/skills/curate-research/SKILL.md): review is automated by parallel agents (the feedback loop), `scripts/check-consistency.sh` keeps counts and fidelity from drifting via C1–C14 (the mechanical rail), and whether something gets in is always a human gate (humans steer, agents execute).
+> Bringing in outside research no longer runs on vibes — it follows a pipeline frozen into a skill, [`curate-research`](.claude/skills/curate-research/SKILL.md): review is automated by parallel agents (the feedback loop), `scripts/check-consistency.sh` keeps counts and fidelity from drifting via C1–C15 (the mechanical rail), and whether something gets in is always a human gate (humans steer, agents execute).
 >
 > So the constraints themselves became the product — exactly what [concepts/07-spec-as-product.md](concepts/07-spec-as-product.md) argues, except this time the subject is the repo itself.
 
@@ -538,7 +723,7 @@ MIT
 
 [花 30 秒写出第八项测试](https://harness.dyu.sh/thinking/evaluation-elephant-in-the-room#evaluation-lab)，决定怎样才算一行。也可以回看 [Ralph 的四轮开发记录](practice/01-ralph-demo/README.md)。
 
-**这个档案本身就是驭缰工程的实战案例**：每个目录都有 `AGENTS.md` 当地图；[`scripts/check-consistency.sh`](scripts/check-consistency.sh) 的 C1–C14 机械检查由 pre-commit 钩子和 CI（`consistency / check`）把关。
+**这个档案本身就是驭缰工程的实战案例**：每个目录都有 `AGENTS.md` 当地图；[`scripts/check-consistency.sh`](scripts/check-consistency.sh) 的 C1–C15 机械检查由 pre-commit 钩子和 CI（`consistency / check`）把关。
 
 已被 [awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering#tutorials--educational) 收录于 Tutorials & Educational 段，[维护者评语](https://github.com/ai-boost/awesome-harness-engineering/pull/460#issuecomment-7096382171)：译文档案加上仓库自己的 AGENTS.md / CI 一致性检查，是这一段的扎实实战案例。
 
@@ -773,7 +958,7 @@ harness-engineering/
 
 ## 🛠️ 开发须知
 
-仓库自带一致性检查脚本 `scripts/check-consistency.sh`，守护数量与保真类漂移，覆盖十四层校验：
+仓库自带一致性检查脚本 `scripts/check-consistency.sh`，守护数量与保真类漂移，覆盖十五层校验：
 
 - **C1-C2** — `references/articles.md` 文章数 + 下游 4 处引用（README × 2 badges、`prompts/deep-research-tracker.md` 头部、`references/AGENTS.md` 概览）
 - **C3** — `concepts/` / `thinking/` / `feedback/` 三个目录的 `*.md` 实际数与 README "X 篇" 声明一致
@@ -793,6 +978,7 @@ harness-engineering/
   - `npm run docs:verify:dist` 还会比对 Open Graph、X 和已有结构化数据中的图片地址，检查图片尺寸、内容指纹和替代文本。
   - `npm run docs:verify:dist` 检查远帆封面、文章标题和阅读设置是否已写入静态页面，并检查首页导出内容、页面与 Markdown 副本的一一对应关系、链接与图片可达性，以及产物中是否有软链或预览控件。
   - 远帆图片加载失败时，首页回退到缰绳插图。`npm run docs:verify:rein` 检查每个标签离曲线描边至少 6 个 viewBox 单位、节点圆心落在曲线上、标签互不重叠且不越界。
+- **C15** — 文档站样式只用 [`DESIGN.md`](DESIGN.md) 规定的 Design Tokens 和断点，写死的间距、字号和圆角会被拦下，例外须在同一行写明原因。`npm run docs:verify:design` 在真实 Chrome 里检查溢出、对齐、字号下限、触控高度和行长，并输出截图供人查看。
 
 **首次 clone 后启用 pre-commit hook：**
 
@@ -800,7 +986,7 @@ harness-engineering/
 git config core.hooksPath .githooks
 ```
 
-启用后，每次 commit 涉及 README、`AGENTS.md`、`references/articles.md`、`references/AGENTS.md`、`index.md`、`.vitepress/`、`scripts/check-consistency.sh`、或 `concepts/` / `thinking/` / `feedback/` / `works/` / `practice/` / `tools/` / `prompts/` 下（含嵌套目录）的 `*.md` 时会自动跑检查；此外任何路径下 stage 了 symlink 会被直接拒绝提交（C14 全仓禁令，按暂存区状态判定）。不涉及则不打扰。
+启用后，每次 commit 涉及 README、`AGENTS.md`、`references/articles.md`、`references/AGENTS.md`、`index.md`、`.vitepress/`、`DESIGN.md`、`scripts/check-consistency.sh`、C15 的检查脚本与基线、或 `concepts/` / `thinking/` / `feedback/` / `works/` / `practice/` / `tools/` / `prompts/` 下（含嵌套目录）的 `*.md` 时会自动跑检查；此外任何路径下 stage 了 symlink 会被直接拒绝提交（C14 全仓禁令，按暂存区状态判定）。不涉及则不打扰。
 
 **手动跑：** `bash scripts/check-consistency.sh`
 
@@ -812,7 +998,7 @@ git config core.hooksPath .githooks
 
 > 这个仓库开始策展自己了。
 >
-> 收录外部调研不再靠手感——它走一条固化成 skill 的流水线 [`curate-research`](.claude/skills/curate-research/SKILL.md)：评审由并行 agent 自动完成（反馈回路），`scripts/check-consistency.sh` 的 C1–C14 守着计数与保真不漂移（机械护栏），而"收不收进来"始终是一道人类闸门（人类掌舵、智能体执行）。
+> 收录外部调研不再靠手感——它走一条固化成 skill 的流水线 [`curate-research`](.claude/skills/curate-research/SKILL.md)：评审由并行 agent 自动完成（反馈回路），`scripts/check-consistency.sh` 的 C1–C15 守着计数与保真不漂移（机械护栏），而"收不收进来"始终是一道人类闸门（人类掌舵、智能体执行）。
 >
 > 于是约束本身成了产品——正是本仓库 [concepts/07-spec-as-product.md](concepts/07-spec-as-product.md) 讲的东西，只不过这次的实验对象是仓库自己。
 

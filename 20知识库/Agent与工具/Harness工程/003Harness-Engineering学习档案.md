@@ -60,7 +60,7 @@ Harness Engineering:人类设计约束 → 智能体写代码 → 机器执行�
 
 - `tools/` 2 篇(工具总览 + Ralph Orchestrator)、`prompts/` 1 篇、`references/articles.md`：**85 篇文章 + 2 篇延伸阅读**的深度摘要。
 - `works/`：42 篇专业翻译(Anthropic / Fowler / LangChain / Stanford / METR / Cursor / Bun …)+ 1 篇原创综合 + 2 篇外部中文收录。
-- **自我指涉**:每个子目录都有 `AGENTS.md` 当地图;`scripts/check-consistency.sh` 的 C1–C14 一致性检查由 pre-commit 与 CI 把关。
+- **自我指涉**:每个子目录都有 `AGENTS.md` 当地图;`scripts/check-consistency.sh` 的 C1–C15 一致性检查由 pre-commit 与 CI 把关。
 
 ## README 里引用的关键数据
 
@@ -160,12 +160,22 @@ Harness Engineering:人类设计约束 → 智能体写代码 → 机器执行�
 3. 成本与生命周期常被忽略。harness 有保质期，模型一升级，部分组件就可能成为死重；维护与追宿主升级的成本可能占大头，而档案对“什么时候该删约束”讨论多、实测少。
 4. 六维复杂度与本文归纳的若干延伸概念，多属跨文章综合，尚未经过对照实验；翻译反馈也显示同模型自评有偏差。下一步更该做最小对照实验（第八项验收测试、跨模型迁移、术语表前置），而不是继续增加概念。
 
+### 八、2026-12-26 书稿更新：前端改动也有可执行的设计约束
+
+本次新增 `DESIGN.md` 与 `.claude/skills/site-design/SKILL.md`，并把一致性检查从 C1–C14 扩为 C1–C15。`AGENTS.md` 现在要求在新建或修改文档站页面、组件、样式前先读 `DESIGN.md`，再按 `site-design` 流程走：用 token 实现 → 构建 → 真实渲染 → 打开截图检查对齐、留白、层级和移动端 → 修到通过；「没有渲染过的前端改动不算完成」。
+
+- **设计规范作为事实源**：文档站服务中文长文，气质是「远帆」；技术栈是 VitePress 默认主题 + 覆盖样式。外部数值体系只取 Fluent 2，间距与触控尺寸用它的刻度，Apple HIG / Material 3 只借原则；字号和圆角沿用本站原有的一套。`custom.css` 是数值唯一事实源，`DESIGN.md` 写名字、用途与理由，两处 token 名由 C15 双向核对。
+- **Token 约束**：间距按关系远近选 `--space-*`；字号最小 12px、正文不低于 16px；圆角用 `--corner-*`；手指会碰到的控件用 `--touch`（44px）。文章正文单栏宽 `--reading`（688px，约 40 个汉字一行、上限 46 字）；`@media` 只用规范列出的宽度（374、767/768、959/960、1279/1280），容器适配用 `@container`。
+- **C15 静态检查**：`.vitepress/theme/` 的间距、字号、圆角、触控高度必须引用 `custom.css` 的 token，断点必须来自清单，例外须在同一行写 `token-ok: 原因`；历史随文实验列入 `scripts/design-tokens-baseline.json`，只降不升。由零依赖脚本 `scripts/check-design-tokens.mjs` 执行，接进 pre-commit 与 CI；主题不存在或 node 不可用时 SKIP。
+- **渲染后才算验收**：`npm run docs:verify:design` 在真实 Chrome 检查溢出、对齐、字号下限、触控高度与行长并留有截图；skill 要求至少看 390、768、1440 三档（改断点或列数再看 720、900），对照旧版检查对齐、留白、层级、移动端、深色模式及回归。脚本全绿不等于通过；最后还要跑 `bash scripts/check-consistency.sh`。
+
 ## 自审 / 存疑
 
 - 本篇根据 README、目录/sitemap 与首页「从哪里开始」整理;未逐篇读 85 篇文章 + 42 篇译文。
 - 数字(团队 3→7、100 万行、1,500 PR、321 秒 · $0.31)均来自档案自述，未独立核实。
 - 译文版权归原作者，仅供学习交流——引用时注意。
 - sitemap 有 76 个 URL(works 48、thinking 12、concepts 8 …);与 README 的 85 篇资料库计数口径不同(不是漏页)。
+- 2026-12-26 书稿更新仅据本次改动文件（`AGENTS.md`、两份 README、`DESIGN.md`、`site-design` SKILL 及 `meta.json`）增补，未重读未改动的全文。
 
 ## 全文原文
 
