@@ -1,0 +1,20 @@
+{
+  "url": "https://github.com/karpathy/autoresearch",
+  "title": "GitHub - karpathy/autoresearch: AI agents running research on single-GPU nanochat training automatically",
+  "author": "",
+  "date": "2026-03-06",
+  "extractor": "trafilatura 2.4.0",
+  "coverage": "完整",
+  "chars": 7199,
+  "fetched_at": "2026-12-25T17:38:59",
+  "supplement": {
+    "note": "源文件取自仓库 master（2026-12-25），与README采集同批存档",
+    "files": [
+      "README.md",
+      "program.md",
+      "train.py",
+      "prepare.py",
+      "pyproject.toml"
+    ]
+  }
+}
