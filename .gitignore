@@ -11,3 +11,9 @@ __pycache__/
 
 # 限速状态(运行态)
 .rate_limit.json
+
+# Obsidian 运行时状态(界面布局/缓存,不进 git)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.trash/

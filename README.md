@@ -4,6 +4,12 @@
 
 Obsidian 直接打开这个目录即可。
 
+## 本地看(Obsidian)
+
+1. 打开 Obsidian →「Open folder as vault」→ 选 **`mynote/` 这个目录本身**(不是它的父目录)
+2. 从 [总索引](总索引.md) 或 `20_知识库/<大类>/<主题>/_MOC.md` 开始读
+3. 首次打开会生成 `.obsidian/`(界面配置);`workspace*.json` / cache 不入 git
+
 ## 从这里看
 
 - [总索引](总索引.md) — 目录结构与快速上手
