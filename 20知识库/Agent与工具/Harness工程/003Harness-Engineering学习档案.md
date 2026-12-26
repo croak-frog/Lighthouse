@@ -166,8 +166,20 @@ Harness Engineering:人类设计约束 → 智能体写代码 → 机器执行�
 
 - **设计规范作为事实源**：文档站服务中文长文，气质是「远帆」；技术栈是 VitePress 默认主题 + 覆盖样式。外部数值体系只取 Fluent 2，间距与触控尺寸用它的刻度，Apple HIG / Material 3 只借原则；字号和圆角沿用本站原有的一套。`custom.css` 是数值唯一事实源，`DESIGN.md` 写名字、用途与理由，两处 token 名由 C15 双向核对。
 - **Token 约束**：间距按关系远近选 `--space-*`；字号最小 12px、正文不低于 16px；圆角用 `--corner-*`；手指会碰到的控件用 `--touch`（44px）。文章正文单栏宽 `--reading`（688px，约 40 个汉字一行、上限 46 字）；`@media` 只用规范列出的宽度（374、767/768、959/960、1279/1280），容器适配用 `@container`。
-- **C15 静态检查**：`.vitepress/theme/` 的间距、字号、圆角、触控高度必须引用 `custom.css` 的 token，断点必须来自清单，例外须在同一行写 `token-ok: 原因`；历史随文实验列入 `scripts/design-tokens-baseline.json`，只降不升。由零依赖脚本 `scripts/check-design-tokens.mjs` 执行，接进 pre-commit 与 CI；主题不存在或 node 不可用时 SKIP。
+- **C15 静态检查**：`.vitepress/theme/` 的间距、字号、圆角、触控高度必须引用 `custom.css` 的 token，断点必须来自清单，例外须在同一行写 `token-ok: 原因`；历史随文实验列入 `scripts/design-tokens-baseline.json`，只降不升（2026-12-27 已清零，见下）。由零依赖脚本 `scripts/check-design-tokens.mjs` 执行，接进 pre-commit 与 CI；主题不存在或 node 不可用时 SKIP。
 - **渲染后才算验收**：`npm run docs:verify:design` 在真实 Chrome 检查溢出、对齐、字号下限、触控高度与行长并留有截图；skill 要求至少看 390、768、1440 三档（改断点或列数再看 720、900），对照旧版检查对齐、留白、层级、移动端、深色模式及回归。脚本全绿不等于通过；最后还要跑 `bash scripts/check-consistency.sh`。
+
+### 九、2026-12-27 书稿更新：四个随文实验，C15 存量清零
+
+这次在四篇 concepts/feedback 文章里各加入一个交互实验，并把 `article-lab.css` 和四个新组件的间距、字号、圆角、触控高度改为引用设计 token。`scripts/design-tokens-baseline.json` 已清空，C15 的要求从「只降不升」改为「保持为空」；`AGENTS.md`、`DESIGN.md` 同步更新。
+
+- **清理积压**（concepts/03）：同样每周清理 5 处，对比「周五集中」与「每天清理」；可点周一至周四把某次清理提前，再切换智能体「照抄旧写法 / 不再照抄」。示意模型里，前一天剩的坏例会让第二天多照抄，因此提前清理会少剩。
+- **启动诊断**（concepts/04）：只给总耗时时，让读者猜哪个阶段减半能达标；再展开「读取配置 / 载入索引 / 建立连接」的分段耗时。目标 ≤ 800ms，两份样本总耗时都是 940ms，但瓶颈分别落在载入索引与读取配置——先看分段，才知道该优化哪一段。
+- **合并排队**（concepts/05）：六项改动中有两项重点，一人审查每项 6 分钟，比较「逐个审」与「只审重点」的累计等待；可调提交间隔（2/4/8 分钟）和一次返工（12/24/96 分钟），看只审重点省下的等待会不会被一次返工抵消。
+- **译文校验**（feedback/2026-04-14-translation-as-harness）：两段原稿分别写 must not 与 need not，起初 harness 被译成「框架」和「工具链」。统一成 Harness 后，第二段若仍译「不得」就把「不必」误译成禁令；术语表只统一译名，语义仍须对照原文核验。
+- **阅读定位与验收**：实验后的「继续阅读」现在也识别紧随其后的 h3；测试补上四个实验的交互、键盘操作与阅读定位。样式上还把窄屏 11px 小字提到 12px、合并实验桌面读数从 27px 降到 24px、切换器底槽圆角从 8px 改为 10px。
+
+以上据上游提交 [`bd7840b`](https://github.com/deusyu/harness-engineering/commit/bd7840b895148fbb01c10c158c360571ac85992d) 的说明及新增 Vue 组件核对；`bookupdater` 同步的 6 个正文文件只包含实验挂载标签，组件实现不在本地 `原始素材/` 中。
 
 ## 自审 / 存疑
 
@@ -176,6 +188,7 @@ Harness Engineering:人类设计约束 → 智能体写代码 → 机器执行�
 - 译文版权归原作者，仅供学习交流——引用时注意。
 - sitemap 有 76 个 URL(works 48、thinking 12、concepts 8 …);与 README 的 85 篇资料库计数口径不同(不是漏页)。
 - 2026-12-26 书稿更新仅据本次改动文件（`AGENTS.md`、两份 README、`DESIGN.md`、`site-design` SKILL 及 `meta.json`）增补，未重读未改动的全文。
+- 2026-12-27 书稿更新据本次同步的 6 个正文改动及上游提交说明、新增 Vue 组件核对；四个实验是示意模型，不是本篇独立复现实测。
 
 ## 全文原文
 

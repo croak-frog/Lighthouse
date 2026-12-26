@@ -2,16 +2,16 @@
  "books": {
   "ai-agent-book": {
    "sha": "97753aee16a30dcf13207cbb0dcec8db34371b3b",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "claude-code-cookbook": {
    "sha": "057f2987adbbe32afd9eced770bde7907958638f",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "harness-engineering": {
-   "sha": "51910cd5726ce807a2c980b6cb6426e259da28e0",
-   "checked": "2026-12-26"
+   "sha": "bd7840b895148fbb01c10c158c360571ac85992d",
+   "checked": "2026-12-27"
   }
  },
- "checked": "2026-12-26"
+ "checked": "2026-12-27"
 }
